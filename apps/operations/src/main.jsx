@@ -103,13 +103,27 @@ function App() {
 
   const signIn = async event => {
     event.preventDefault(); setError(''); setBusy('login');
-    if (!supabase) { setError('Configuration Supabase manquante.'); setBusy(''); return; }
-    const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    if (authError) setError('Connexion impossible. Vérifiez votre adresse et votre mot de passe.');
-    setBusy('');
+    try {
+      if (!supabase) throw new Error('Configuration Supabase manquante.');
+      const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (authError) throw new Error('Connexion impossible. Vérifiez votre adresse et votre mot de passe.');
+    } catch (e) {
+      setError(e?.message || 'Connexion impossible. Vérifiez votre connexion puis réessayez.');
+    } finally {
+      setBusy('');
+    }
   };
 
-  const signOut = async () => { await supabase?.auth.signOut(); setSession(null); setProfile(null); };
+  const signOut = async () => {
+    setError(''); setNotice('');
+    try {
+      const { error: signOutError } = await supabase.auth.signOut();
+      if (signOutError) throw signOutError;
+      setSession(null); setProfile(null);
+    } catch (e) {
+      setError(e?.message || 'Déconnexion impossible. Réessayez.');
+    }
+  };
 
   const counts = useMemo(() => ({
     total: data.deliveries.length,
