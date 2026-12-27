@@ -405,7 +405,6 @@ export default function App() {
           <View style={styles.hero}>
             <Text style={styles.heroTitle}>Un colis à envoyer ?</Text>
             <Text style={styles.heroText}>Réservez une course et suivez chaque étape depuis votre téléphone.</Text>
-            <View style={styles.comingSoon}><Text style={styles.comingSoonText}>Réservation et choix des adresses : prochaine étape d’intégration</Text></View>
           </View>
           <Section title="Votre activité" />
           <View style={styles.statCard}><Text style={styles.statNumber}>{deliveries.length}</Text><Text style={styles.statLabel}>Livraison(s) enregistrée(s)</Text></View>
