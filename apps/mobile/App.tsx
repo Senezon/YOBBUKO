@@ -461,7 +461,16 @@ export default function App() {
         return;
       }
       if (action === 'dropoff' && result?.data?.ok !== true) {
-        setError(result?.data?.code === 'PIN_INCORRECT' ? 'Code incorrect. Vérifiez le code communiqué par le destinataire.' : 'La confirmation de livraison a échoué : ' + (result?.data?.code ?? 'erreur inconnue'));
+        if (result?.data?.code === 'PIN_INCORRECT') {
+          const remaining = result.data.attempts_remaining;
+          setError(typeof remaining === 'number'
+            ? 'Code incorrect. Il vous reste ' + remaining + ' tentative(s).'
+            : 'Code incorrect. Vérifiez le code communiqué par le destinataire.');
+        } else if (result?.data?.code === 'PIN_ATTEMPTS_EXCEEDED') {
+          setError('Nombre maximal de tentatives atteint. Demandez une nouvelle vérification à l’assistance YOBBUKO.');
+        } else {
+          setError('La confirmation de livraison a échoué : ' + (result?.data?.code ?? 'erreur inconnue'));
+        }
         return;
       }
       setPinInputs(current => ({ ...current, [deliveryId]: '' }));
