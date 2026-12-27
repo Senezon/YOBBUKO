@@ -11,6 +11,7 @@ on:
     paths:
       - "apps/operations/**"
       - "supabase/functions/admin-operations/**"
+      - "supabase/functions/_shared/**"
       - ".github/workflows/operations-checks.yml"
 
 jobs:
