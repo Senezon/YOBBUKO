@@ -447,7 +447,7 @@ export default function App() {
         <View style={styles.authCard}>
           <Brand />
           <Text style={styles.title}>Configuration requise</Text>
-          <Text style={styles.body}>Ajoutez EXPO_PUBLIC_SUPABASE_URL et EXPO_PUBLIC_SUPABASE_ANON_KEY dans le fichier .env de l’application mobile.</Text>
+          <Text style={styles.body}>Ajoutez EXPO_PUBLIC_SUPABASE_URL et EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY dans le fichier .env de l’application mobile.</Text>
         </View>
       </SafeAreaView>
     );
