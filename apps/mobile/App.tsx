@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -122,6 +122,8 @@ export default function App() {
   const [trackingId, setTrackingId] = useState<string | null>(null);
   const [tracking, setTracking] = useState<DeliveryTracking | null>(null);
   const [error, setError] = useState('');
+  // Ignore stale profile responses when auth changes or realtime refreshes overlap.
+  const profileLoadSequence = useRef(0);
 
   const configured = Boolean(supabase);
   const userId = session?.user.id;
@@ -129,8 +131,10 @@ export default function App() {
 
   const loadProfile = useCallback(async (id: string) => {
     if (!supabase) return;
+    const requestId = ++profileLoadSequence.current;
     const { data, error: profileError } = await supabase
       .from('profiles').select('id,full_name,phone_e164,role').eq('id', id).maybeSingle();
+    if (requestId !== profileLoadSequence.current) return;
     if (profileError) {
       setError('Impossible de charger votre profil. Réessayez.');
       return;
@@ -139,6 +143,7 @@ export default function App() {
     if (data?.role === 'rider') {
       const riderResult = await supabase.from('rider_profiles')
         .select('is_approved,is_available,vehicle_type').eq('user_id', id).maybeSingle();
+      if (requestId !== profileLoadSequence.current) return;
       if (riderResult.error) {
         setError('Impossible de charger votre statut de livreur. Réessayez.');
         return;
@@ -152,6 +157,7 @@ export default function App() {
       const deliveryResult = await supabase.from('deliveries')
         .select('id,public_reference,pickup_label,dropoff_label,quoted_fare_xof,status,created_at')
         .eq(column, id).order('created_at', { ascending: false }).limit(20);
+      if (requestId !== profileLoadSequence.current) return;
       if (deliveryResult.error) {
         setError('Impossible de charger vos livraisons. Réessayez.');
         return;
@@ -159,6 +165,7 @@ export default function App() {
       deliveryRows = (deliveryResult.data ?? []) as Delivery[];
     }
 
+    if (requestId !== profileLoadSequence.current) return;
     setProfile(data as Profile | null);
     setRider(riderData);
     setDeliveries(deliveryRows);
@@ -193,6 +200,7 @@ export default function App() {
         setError('');
         void loadProfile(nextSession.user.id);
       } else {
+        profileLoadSequence.current += 1;
         setProfile(null);
         setRider(null);
         setDeliveries([]);
