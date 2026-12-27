@@ -202,7 +202,7 @@ export default function App() {
   const verifyOtp = async () => {
     if (!supabase || busy) return;
     const phone = normalizeSenegalPhone(phoneInput);
-    if (!phone || !/^\\d{6}$/.test(otp.trim())) {
+    if (!phone || !/^\d{6}$/.test(otp.trim())) {
       setError('Saisissez le code SMS à 6 chiffres.');
       return;
     }
