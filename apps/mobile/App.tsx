@@ -212,6 +212,24 @@ export default function App() {
     if (userId) await loadProfile(userId);
   };
 
+  const cancelDelivery = async (deliveryId: string) => {
+    if (!supabase) return;
+    setBusy(true); setError('');
+    const { data, error: cancelError } = await supabase.rpc('cancel_own_pending_delivery', {
+      p_delivery_id: deliveryId,
+      p_reason: 'Cancelled by customer',
+    });
+    setBusy(false);
+    if (cancelError) { setError(cancelError.message); return; }
+    if (data !== true) {
+      setError('Cette livraison ne peut plus être annulée. Actualisez son statut.');
+      await refresh();
+      return;
+    }
+    await refresh();
+    Alert.alert('Livraison annulée', 'Votre demande a bien été annulée.');
+  };
+
   const applyAsRider = async () => {
     if (!supabase) return;
     setBusy(true); setError('');
@@ -477,6 +495,7 @@ export default function App() {
               <View style={styles.deliveryTop}><Text style={styles.reference}>{item.public_reference}</Text><Text style={styles.fare}>{money(item.quoted_fare_xof)}</Text></View>
               <Text style={styles.route}>{item.pickup_label}</Text><Text style={styles.routeMuted}>↓ {item.dropoff_label}</Text>
               <Text style={styles.status}>{statusLabel[item.status] ?? item.status}</Text>
+              {profile.role === 'customer' && item.status === 'pending' && <Button label={busy ? 'Annulation…' : 'Annuler la livraison'} onPress={() => Alert.alert('Annuler cette livraison ?', 'Cette action est possible uniquement avant l’attribution à un livreur.', [{ text: 'Garder', style: 'cancel' }, { text: 'Annuler', style: 'destructive', onPress: () => { void cancelDelivery(item.id); } }])} disabled={busy} secondary />}
               {profile.role === 'rider' && item.status === 'assigned' && <View style={styles.actionRow}>
                 <View style={styles.actionFlex}><Button label="Accepter" onPress={() => riderDeliveryAction(item.id, 'accept')} disabled={busy} /></View>
                 <View style={styles.actionFlex}><Button label="Refuser" onPress={() => riderDeliveryAction(item.id, 'reject')} disabled={busy} secondary /></View>
