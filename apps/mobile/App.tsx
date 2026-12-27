@@ -201,6 +201,7 @@ export default function App() {
         setError('');
         void loadProfile(nextSession.user.id);
       } else {
+        profileLoadId.current += 1;
         setProfile(null);
         setRider(null);
         setDeliveries([]);
