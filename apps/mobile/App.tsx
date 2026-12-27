@@ -273,36 +273,57 @@ export default function App() {
   };
 
   const placeDelivery = async () => {
-    if (!supabase || !quote) return;
+    if (!supabase || !quote || busy) return;
     const phone = recipientPhone.trim() ? normalizeSenegalPhone(recipientPhone) : null;
     if (recipientPhone.trim() && !phone) {
       setError('Le numéro du destinataire doit être un numéro sénégalais valide.');
       return;
     }
     setBusy(true); setError('');
-    const { data, error: createError } = await supabase.rpc('create_delivery_from_quote', {
-      p_quote_id: quote.quote_id,
-      p_pickup_label: pickupLabel.trim(),
-      p_dropoff_label: dropoffLabel.trim(),
-      p_parcel_category: parcelCategory,
-      p_recipient_name: recipientName.trim() || null,
-      p_recipient_phone: phone,
-      p_customer_note: customerNote.trim() || null,
-    });
-    if (createError) {
-      setBusy(false); setError(createError.message); return;
+    let created: {delivery_id:string;reference:string;fare_xof:number} | null = null;
+    let dispatchData: {assigned?:boolean} | null = null;
+    let dispatchFailed = false;
+    try {
+      const { data, error: createError } = await supabase.rpc('create_delivery_from_quote', {
+        p_quote_id: quote.quote_id,
+        p_pickup_label: pickupLabel.trim(),
+        p_dropoff_label: dropoffLabel.trim(),
+        p_parcel_category: parcelCategory,
+        p_recipient_name: recipientName.trim() || null,
+        p_recipient_phone: phone,
+        p_customer_note: customerNote.trim() || null,
+      });
+      if (createError) {
+        setError(createError.message);
+        return;
+      }
+      if (!data || typeof data.delivery_id !== 'string' || typeof data.reference !== 'string') {
+        setError('La réponse de création est invalide. Actualisez vos livraisons avant de réessayer.');
+        return;
+      }
+      created = data as {delivery_id:string;reference:string;fare_xof:number};
+      try {
+        const dispatched = await supabase.functions.invoke('dispatch-delivery', {
+          body: { delivery_id: created.delivery_id },
+        });
+        dispatchData = dispatched.data as {assigned?:boolean} | null;
+        dispatchFailed = Boolean(dispatched.error);
+      } catch {
+        dispatchFailed = true;
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Une erreur réseau est survenue. Réessayez.');
+      return;
+    } finally {
+      setBusy(false);
     }
-    const created = data as {delivery_id:string;reference:string;fare_xof:number};
-    const { data: dispatchData, error: dispatchError } = await supabase.functions.invoke('dispatch-delivery', {
-      body: { delivery_id: created.delivery_id },
-    });
-    setBusy(false);
+    if (!created) return;
     setQuote(null);
     setPickupPoint(null); setDropoffPoint(null);
     setPickupLabel(''); setDropoffLabel(''); setRecipientName(''); setRecipientPhone(''); setCustomerNote('');
     await refresh();
     setTab('deliveries');
-    if (dispatchError) {
+    if (dispatchFailed) {
       Alert.alert('Demande enregistrée', 'Votre livraison ' + created.reference + ' est enregistrée. La recherche du livreur sera relancée.');
     } else if (dispatchData?.assigned) {
       Alert.alert('Livraison enregistrée', 'Un livreur a été sollicité pour votre course ' + created.reference + '.');
