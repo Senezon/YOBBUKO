@@ -170,6 +170,10 @@ export default function App() {
       setSession(data.session);
       if (data.session?.user) void loadProfile(data.session.user.id);
       setBooting(false);
+    }).catch(() => {
+      if (!active) return;
+      setError('Impossible de vérifier votre session. Vérifiez votre connexion puis réessayez.');
+      setBooting(false);
     });
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
@@ -630,7 +634,7 @@ export default function App() {
               </View>}
               {profile.role === 'rider' && item.status === 'accepted' && <Button label="Confirmer la collecte" onPress={() => riderDeliveryAction(item.id, 'pickup')} disabled={busy} />}
               {profile.role === 'rider' && item.status === 'picked_up' && <>
-                <Field label="Code de réception du destinataire" value={pinInputs[item.id] ?? ''} onChangeText={value => setPinInputs(current => ({ ...current, [item.id]: value.replace(/\\D/g, '').slice(0,6) }))} placeholder="Code à 4–6 chiffres" keyboardType="number-pad" />
+                <Field label="Code de réception du destinataire" value={pinInputs[item.id] ?? ''} onChangeText={value => setPinInputs(current => ({ ...current, [item.id]: value.replace(/\D/g, '').slice(0,6) }))} placeholder="Code à 4–6 chiffres" keyboardType="number-pad" />
                 <Button label="Confirmer la livraison" onPress={() => riderDeliveryAction(item.id, 'dropoff')} disabled={busy || (pinInputs[item.id] ?? '').length < 4} />
               </>}
             </View>)}
