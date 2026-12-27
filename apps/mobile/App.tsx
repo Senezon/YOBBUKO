@@ -513,7 +513,12 @@ function RiderHome({ profile, onProfileChanged }: { profile: Profile; onProfileC
         if (availError) throw availError;
         const { error: locError } = await supabase.rpc('update_rider_location', { p_lat: pos.coords.latitude, p_lng: pos.coords.longitude });
         if (locError) {
-          await supabase.rpc('set_rider_availability', { p_available: false });
+          const { error: rollbackError } = await supabase.rpc('set_rider_availability', { p_available: false });
+          if (rollbackError) {
+            // Reconcile the server state instead of silently assuming the rider is offline.
+            try { await refresh(); } catch { /* Keep the explicit recovery warning below. */ }
+            throw new Error('La position GPS n’a pas pu être enregistrée et le retour hors ligne a échoué. Vérifiez votre disponibilité avant de quitter cet écran, puis réessayez.');
+          }
           throw locError;
         }
         setMessage('Vous êtes maintenant disponible pour recevoir des courses.');
