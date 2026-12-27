@@ -418,34 +418,60 @@ export default function App() {
       return;
     }
     setBusy(true); setError('');
-    const { data, error: createError } = await supabase.rpc('create_delivery_from_quote', {
-      p_quote_id: quote.quote_id,
-      p_pickup_label: pickupLabel.trim(),
-      p_dropoff_label: dropoffLabel.trim(),
-      p_parcel_category: parcelCategory,
-      p_recipient_name: recipientName.trim() || null,
-      p_recipient_phone: phone,
-      p_customer_note: customerNote.trim() || null,
-    });
-    if (createError) {
-      setBusy(false); setError(createError.message); return;
-    }
-    const created = data as {delivery_id:string;reference:string;fare_xof:number};
-    const { data: dispatchData, error: dispatchError } = await supabase.functions.invoke('dispatch-delivery', {
-      body: { delivery_id: created.delivery_id },
-    });
-    setBusy(false);
-    setQuote(null);
-    setPickupPoint(null); setDropoffPoint(null);
-    setPickupLabel(''); setDropoffLabel(''); setRecipientName(''); setRecipientPhone(''); setCustomerNote('');
-    await refresh();
-    setTab('deliveries');
-    if (dispatchError) {
-      Alert.alert('Demande enregistrée', 'Votre livraison ' + created.reference + ' est enregistrée. La recherche du livreur sera relancée.');
-    } else if (dispatchData?.assigned) {
-      Alert.alert('Livraison enregistrée', 'Un livreur a été sollicité pour votre course ' + created.reference + '.');
-    } else {
-      Alert.alert('Livraison enregistrée', 'Votre course ' + created.reference + ' est en attente d’un livreur disponible.');
+    try {
+      const { data, error: createError } = await supabase.rpc('create_delivery_from_quote', {
+        p_quote_id: quote.quote_id,
+        p_pickup_label: pickupLabel.trim(),
+        p_dropoff_label: dropoffLabel.trim(),
+        p_parcel_category: parcelCategory,
+        p_recipient_name: recipientName.trim() || null,
+        p_recipient_phone: phone,
+        p_customer_note: customerNote.trim() || null,
+      });
+      if (createError) throw createError;
+      if (!data || typeof data !== 'object' ||
+          typeof data.delivery_id !== 'string' || typeof data.reference !== 'string') {
+        throw new Error('Réponse de création de livraison invalide. Actualisez vos livraisons avant de réessayer.');
+      }
+
+      const created = data as {delivery_id:string;reference:string;fare_xof:number};
+      // The quote is consumed transactionally and reused by the backend on a retry,
+      // so a lost response cannot create a second delivery for the same quote.
+      let dispatchFailed = false;
+      let dispatchData: any = null;
+      try {
+        const dispatchResult = await supabase.functions.invoke('dispatch-delivery', {
+          body: { delivery_id: created.delivery_id },
+        });
+        dispatchData = dispatchResult.data;
+        dispatchFailed = Boolean(dispatchResult.error);
+      } catch (_dispatchError) {
+        dispatchFailed = true;
+      }
+
+      setQuote(null);
+      setPickupPoint(null); setDropoffPoint(null);
+      setPickupLabel(''); setDropoffLabel(''); setRecipientName(''); setRecipientPhone(''); setCustomerNote('');
+      setTab('deliveries');
+      try {
+        await refresh();
+      } catch (_refreshError) {
+        setError('Livraison enregistrée. Actualisez la liste pour voir son statut.');
+      }
+
+      if (dispatchFailed) {
+        Alert.alert('Demande enregistrée', 'Votre livraison ' + created.reference + ' est enregistrée. La recherche du livreur sera relancée.');
+      } else if (dispatchData?.assigned) {
+        Alert.alert('Livraison enregistrée', 'Un livreur a été sollicité pour votre course ' + created.reference + '.');
+      } else {
+        Alert.alert('Livraison enregistrée', 'Votre course ' + created.reference + ' est en attente d’un livreur disponible.');
+      }
+    } catch (requestError) {
+      const message = requestError instanceof Error ? requestError.message : 'Erreur réseau. Vérifiez vos livraisons avant de soumettre à nouveau.';
+      setError(message);
+      try { await refresh(); } catch (_refreshError) { /* Preserve the original booking error. */ }
+    } finally {
+      setBusy(false);
     }
   };
 
