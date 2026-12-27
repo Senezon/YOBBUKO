@@ -111,6 +111,21 @@ export default function App() {
   const [quote, setQuote] = useState<{quote_id:string;fare_xof:number;distance_meters:number;expires_at:string}|null>(null);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    if (!quote) return;
+    const remainingMs = new Date(quote.expires_at).getTime() - Date.now();
+    if (!Number.isFinite(remainingMs) || remainingMs <= 0) {
+      setQuote(null);
+      setError('Votre devis a expiré. Calculez un nouveau tarif avant de confirmer.');
+      return;
+    }
+    const timeout = setTimeout(() => {
+      setQuote(null);
+      setError('Votre devis a expiré. Calculez un nouveau tarif avant de confirmer.');
+    }, remainingMs);
+    return () => clearTimeout(timeout);
+  }, [quote]);
+
   const configured = Boolean(supabase);
   const userId = session?.user.id;
 
@@ -551,7 +566,7 @@ export default function App() {
             <View style={styles.quoteCard}>
               <Text style={styles.eyebrow}>DEVIS FOURNI PAR YOBBUKO</Text>
               <Text style={styles.quoteAmount}>{money(quote.fare_xof)}</Text>
-              <Text style={styles.body}>Distance estimée : {(quote.distance_meters / 1000).toFixed(1)} km • Valable 10 minutes</Text>
+              <Text style={styles.body}>Distance estimée : {(quote.distance_meters / 1000).toFixed(1)} km • Valable jusqu’à {new Date(quote.expires_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</Text>
               <Button label={busy ? 'Enregistrement…' : 'Confirmer la demande'} onPress={placeDelivery} disabled={busy} />
               <Button label="Recalculer le tarif" onPress={requestQuote} disabled={busy} secondary />
             </View>}
