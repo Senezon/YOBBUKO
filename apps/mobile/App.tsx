@@ -342,23 +342,28 @@ export default function App() {
   };
 
   const riderDeliveryAction = async (deliveryId: string, action: 'accept' | 'reject' | 'pickup' | 'dropoff') => {
-    if (!supabase) return;
+    if (!supabase || busy) return;
     setBusy(true); setError('');
-    let result: any;
-    if (action === 'accept') result = await supabase.rpc('accept_delivery', { p_delivery_id: deliveryId });
-    if (action === 'reject') result = await supabase.rpc('reject_delivery_offer', { p_delivery_id: deliveryId });
-    if (action === 'pickup') result = await supabase.rpc('confirm_delivery_pickup', { p_delivery_id: deliveryId });
-    if (action === 'dropoff') result = await supabase.rpc('confirm_delivery_dropoff', {
-      p_delivery_id: deliveryId, p_pin: pinInputs[deliveryId] ?? '',
-    });
-    setBusy(false);
-    if (result?.error) { setError(result.error.message); return; }
-    if (action === 'dropoff' && result?.data?.ok !== true) {
-      setError(result?.data?.code === 'PIN_INCORRECT' ? 'Code incorrect. Vérifiez le code communiqué par le destinataire.' : 'La confirmation de livraison a échoué : ' + (result?.data?.code ?? 'erreur inconnue'));
-      return;
+    try {
+      let result: any;
+      if (action === 'accept') result = await supabase.rpc('accept_delivery', { p_delivery_id: deliveryId });
+      if (action === 'reject') result = await supabase.rpc('reject_delivery_offer', { p_delivery_id: deliveryId });
+      if (action === 'pickup') result = await supabase.rpc('confirm_delivery_pickup', { p_delivery_id: deliveryId });
+      if (action === 'dropoff') result = await supabase.rpc('confirm_delivery_dropoff', {
+        p_delivery_id: deliveryId, p_pin: pinInputs[deliveryId] ?? '',
+      });
+      if (result?.error) { setError(result.error.message); return; }
+      if (action === 'dropoff' && result?.data?.ok !== true) {
+        setError(result?.data?.code === 'PIN_INCORRECT' ? 'Code incorrect. Vérifiez le code communiqué par le destinataire.' : 'La confirmation de livraison a échoué : ' + (result?.data?.code ?? 'erreur inconnue'));
+        return;
+      }
+      setPinInputs(current => ({ ...current, [deliveryId]: '' }));
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Une erreur réseau est survenue. Réessayez.');
+    } finally {
+      setBusy(false);
     }
-    setPinInputs(current => ({ ...current, [deliveryId]: '' }));
-    await refresh();
   };
 
   const title = useMemo(() => {
@@ -523,7 +528,7 @@ export default function App() {
               </View>}
               {profile.role === 'rider' && item.status === 'accepted' && <Button label="Confirmer la collecte" onPress={() => riderDeliveryAction(item.id, 'pickup')} disabled={busy} />}
               {profile.role === 'rider' && item.status === 'picked_up' && <>
-                <Field label="Code de réception du destinataire" value={pinInputs[item.id] ?? ''} onChangeText={value => setPinInputs(current => ({ ...current, [item.id]: value.replace(/\\D/g, '').slice(0,6) }))} placeholder="Code à 4–6 chiffres" keyboardType="number-pad" />
+                <Field label="Code de réception du destinataire" value={pinInputs[item.id] ?? ''} onChangeText={value => setPinInputs(current => ({ ...current, [item.id]: value.replace(/\D/g, '').slice(0,6) }))} placeholder="Code à 4–6 chiffres" keyboardType="number-pad" />
                 <Button label="Confirmer la livraison" onPress={() => riderDeliveryAction(item.id, 'dropoff')} disabled={busy || (pinInputs[item.id] ?? '').length < 4} />
               </>}
             </View>)}
