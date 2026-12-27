@@ -343,6 +343,12 @@ export default function App() {
 
   const placeDelivery = async () => {
     if (!supabase || !quote || busy) return;
+    if (!Number.isFinite(new Date(quote.expires_at).getTime()) ||
+        new Date(quote.expires_at).getTime() <= Date.now()) {
+      setQuote(null);
+      setError('Votre devis a expiré. Calculez un nouveau tarif avant de confirmer.');
+      return;
+    }
     const phone = recipientPhone.trim() ? normalizeSenegalPhone(recipientPhone) : null;
     if (recipientPhone.trim() && !phone) {
       setError('Le numéro du destinataire doit être un numéro sénégalais valide.');
