@@ -101,14 +101,14 @@ Deno.serve(async (req: Request) => {
     available_riders: availableRiderCount,
     pending_deliveries: pending.count ?? 0,
     checks: {
-      service_zone_configured: zoneCount === 1,
-      fare_rules_configured: fareCount === 1,
+      service_zone_configured: zoneCount > 0,
+      fare_rules_configured: zoneCount > 0 && fareCount === zoneCount,
       rider_onboarding_started: applicationCount > 0,
       rider_available_for_dispatch: availableRiderCount > 0,
       orange_sms_configured: smsConfigured,
       notification_worker_configured: notificationWorkerConfigured,
       notification_scheduler_configured: notificationSchedulerConfigured,
-      pilot_ready: zoneCount === 1 && fareCount === 1 && approvedRiderCount > 0 &&
+      pilot_ready: zoneCount > 0 && fareCount === zoneCount && approvedRiderCount > 0 &&
         availableRiderCount > 0 && smsConfigured && notificationWorkerConfigured &&
         notificationSchedulerConfigured,
     },
