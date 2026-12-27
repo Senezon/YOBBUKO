@@ -14,9 +14,9 @@ const textValue = (value: unknown, max: number) =>
   typeof value === "string" && value.trim().length > 0 && value.trim().length <= max ? value.trim() : null;
 
 function parsePolygon(value: unknown): string | null {
-  if (typeof value !== "string" || value.length > 12000) return null;
+  if (typeof value !== "string" || value.length > 120000) return null;
   const pairs = value.split(/[\n;]+/).map((line) => line.trim()).filter(Boolean);
-  if (pairs.length < 4 || pairs.length > 101) return null;
+  if (pairs.length < 4 || pairs.length > 2001) return null;
   const points: Array<[number, number]> = [];
   for (const pair of pairs) {
     const match = pair.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
