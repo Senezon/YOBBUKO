@@ -226,14 +226,16 @@ export default function App() {
 
     const startTracking = async () => {
       const currentPermission = await Location.getForegroundPermissionsAsync();
-      const permission = currentPermission.status === 'granted' ? currentPermission : await Location.requestForegroundPermissionsAsync();
+      const permission = currentPermission.status === 'granted'
+        ? currentPermission
+        : await Location.requestForegroundPermissionsAsync();
       if (!active) return;
       if (permission.status !== 'granted') {
         setError('Autorisez la localisation pendant l’utilisation de YOBBUKO pour recevoir et effectuer des livraisons.');
         return;
       }
 
-      subscription = await Location.watchPositionAsync({
+      const nextSubscription = await Location.watchPositionAsync({
         accuracy: Location.Accuracy.Balanced,
         timeInterval: 30000,
         distanceInterval: 50,
@@ -249,6 +251,13 @@ export default function App() {
           }
         });
       });
+
+      // The permission prompt or watcher setup may finish after this effect is cleaned up.
+      if (!active) {
+        nextSubscription.remove();
+        return;
+      }
+      subscription = nextSubscription;
     };
 
     void startTracking().catch(() => {
@@ -261,6 +270,7 @@ export default function App() {
     return () => {
       active = false;
       subscription?.remove();
+      subscription = null;
     };
   }, [userId, trackingEnabled, appActive]);
 
