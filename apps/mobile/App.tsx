@@ -447,7 +447,7 @@ function RiderHome({ profile, onProfileChanged }: { profile: Profile; onProfileC
         return;
       }
       return Location.watchPositionAsync(
-      { accuracy: Location.Accuracy.Balanced, timeInterval: 15000, distanceInterval: 50 },
+      { accuracy: Location.Accuracy.Balanced, timeInterval: 60000, distanceInterval: 100 },
       position => {
         // A location callback can already be queued when the rider goes offline.
         // Avoid overlapping writes if the mobile network is slower than GPS callbacks.
