@@ -6,7 +6,20 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "ios": { "supportsTablet": true, "bundleIdentifier": "sn.yobbuko.app" },
-    "android": { "package": "sn.yobbuko.app" }
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "sn.yobbuko.app"
+    },
+    "android": {
+      "package": "sn.yobbuko.app"
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "YOBBUKO utilise votre position pendant l’utilisation de l’application pour proposer des courses à proximité et suivre vos livraisons."
+        }
+      ]
+    ]
   }
 }
