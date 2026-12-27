@@ -29,25 +29,29 @@ function App() {
   const loadData = useCallback(async () => {
     if (!supabase || !session) return;
     setLoading(true); setError('');
-    const requests = await Promise.all([
-      supabase.from('deliveries').select('id,public_reference,status,pickup_label,dropoff_label,quoted_fare_xof,created_at,customer_id,rider_id').order('created_at', { ascending: false }).limit(100),
-      supabase.from('profiles').select('id,full_name,phone_e164,role,created_at').order('created_at', { ascending: false }).limit(300),
-      supabase.from('rider_profiles').select('user_id,is_approved,is_available,vehicle_type,last_location_at,created_at').order('created_at', { ascending: false }).limit(200),
-      supabase.from('service_zones').select('id,name,is_active,created_at').order('created_at', { ascending: false }),
-      supabase.from('fare_rules').select('id,zone_id,name,base_fare_xof,per_km_xof,minimum_fare_xof,commission_percent,is_active,effective_from,effective_until').order('created_at', { ascending: false }),
-      supabase.from('payment_transactions').select('id,delivery_id,provider,amount_xof,currency,status,created_at').order('created_at', { ascending: false }).limit(100),
-      supabase.from('financial_ledger').select('id,delivery_id,user_id,entry_type,amount_xof,description,created_at').order('created_at', { ascending: false }).limit(100)
-    ]);
-    const keys = ['deliveries','profiles','riders','zones','fares','payments','ledger'];
-    const next = {};
-    requests.forEach((result, i) => {
-      if (result.error) next[keys[i]] = [];
-      else next[keys[i]] = result.data || [];
-    });
-    const failed = requests.find(r => r.error);
-    if (failed) setError('Certaines données ne sont pas disponibles. Vérifiez les autorisations administrateur et actualisez.');
-    setData(next);
-    setLoading(false);
+    try {
+      const requests = await Promise.all([
+        supabase.from('deliveries').select('id,public_reference,status,pickup_label,dropoff_label,quoted_fare_xof,created_at,customer_id,rider_id').order('created_at', { ascending: false }).limit(100),
+        supabase.from('profiles').select('id,full_name,phone_e164,role,created_at').order('created_at', { ascending: false }).limit(300),
+        supabase.from('rider_profiles').select('user_id,is_approved,is_available,vehicle_type,last_location_at,created_at').order('created_at', { ascending: false }).limit(200),
+        supabase.from('service_zones').select('id,name,is_active,created_at').order('created_at', { ascending: false }),
+        supabase.from('fare_rules').select('id,zone_id,name,base_fare_xof,per_km_xof,minimum_fare_xof,commission_percent,is_active,effective_from,effective_until').order('created_at', { ascending: false }),
+        supabase.from('payment_transactions').select('id,delivery_id,provider,amount_xof,currency,status,created_at').order('created_at', { ascending: false }).limit(100),
+        supabase.from('financial_ledger').select('id,delivery_id,user_id,entry_type,amount_xof,description,created_at').order('created_at', { ascending: false }).limit(100)
+      ]);
+      const keys = ['livraisons','profils','livreurs','zones','tarifs','paiements','grand livre'];
+      const next = {};
+      requests.forEach((result, i) => {
+        if (!result.error) next[['deliveries','profiles','riders','zones','fares','payments','ledger'][i]] = result.data || [];
+      });
+      const failed = requests.map((r, i) => r.error ? keys[i] : null).filter(Boolean);
+      if (failed.length) setError('Données incomplètes : ' + failed.join(', ') + '. Vérifiez les autorisations administrateur puis actualisez.');
+      setData(current => ({ ...current, ...next }));
+    } catch (e) {
+      setError(e?.message || 'Impossible de charger les données. Vérifiez votre connexion puis actualisez.');
+    } finally {
+      setLoading(false);
+    }
   }, [session]);
 
   useEffect(() => {
@@ -84,10 +88,16 @@ function App() {
       const { data: result, error: invokeError } = await supabase.functions.invoke('admin-operations', { body: { action, ...payload } });
       if (invokeError) throw invokeError;
       if (result?.error) throw new Error(result.error);
+      if (result?.ok === false) {
+        setNotice(result?.message || 'Aucune modification effectuée.');
+        return false;
+      }
       setNotice(result?.message || 'Action effectuée.');
       await loadData();
+      return true;
     } catch (e) {
       setError(e?.message || 'L’action a échoué. Actualisez puis réessayez.');
+      return false;
     } finally { setBusy(''); }
   };
 
@@ -131,7 +141,7 @@ function App() {
       {tab === 'deliveries' && <Panel title="Suivi des livraisons" subtitle="Les changements de statut sont effectués par les fonctions sécurisées du backend." action={<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Tous les statuts</option>{Object.entries(statusNames).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select>}><DeliveryTable rows={visibleDeliveries} profiles={data.profiles} onAssign={id=>act('assign_pending_delivery',{delivery_id:id},'assign-'+id)} busy={busy} /></Panel>}
       {tab === 'riders' && <Panel title="Réseau de livreurs" subtitle="Validation et disponibilité des livreurs."><div className="table-wrap"><table><thead><tr><th>Livreur</th><th>Téléphone</th><th>Véhicule</th><th>Disponibilité</th><th>Validation</th><th>Action</th></tr></thead><tbody>{data.riders.map(r=>{const p=data.profiles.find(x=>x.id===r.user_id)||{};return <tr key={r.user_id}><td><b>{p.full_name||'Profil'}</b><small className="subcell">{r.user_id.slice(0,8)}…</small></td><td>{p.phone_e164||'—'}</td><td>{r.vehicle_type}</td><td><Pill tone={r.is_available?'green':'gray'}>{r.is_available?'En ligne':'Hors ligne'}</Pill></td><td><Pill tone={r.is_approved?'green':'amber'}>{r.is_approved?'Approuvé':'À valider'}</Pill></td><td>{r.is_approved?<button className="danger small-btn" disabled={!!busy} onClick={()=>act('suspend_rider',{rider_id:r.user_id},'suspend-'+r.user_id)}>Suspendre</button>:<button className="primary small-btn" disabled={!!busy} onClick={()=>act('approve_rider',{rider_id:r.user_id},'approve-'+r.user_id)}>Approuver</button>}</td></tr>})}{!data.riders.length&&<Empty colSpan={6} />}</tbody></table></div></Panel>}
       {tab === 'zones' && <>
-        <Panel title="Zones de service" subtitle="Une zone reste inactive jusqu’à validation de son périmètre géographique."><div className="form-grid"><label>Nom de la zone<input value={zoneName} onChange={e=>setZoneName(e.target.value)} placeholder="Ex. Dakar Plateau" /></label><label className="span-2">Coordonnées du polygone (longitude,latitude par ligne)<textarea rows="4" value={coordinates} onChange={e=>setCoordinates(e.target.value)} placeholder="-17.48,14.68&#10;-17.42,14.68&#10;-17.42,14.74&#10;-17.48,14.74&#10;-17.48,14.68" /></label><div><button className="primary" disabled={!!busy||!zoneName.trim()||!coordinates.trim()} onClick={async()=>{await act('create_service_zone',{name:zoneName,coordinates},'zone-create');setZoneName('');setCoordinates('');}}>Créer une zone brouillon</button></div></div><div className="table-wrap"><table><thead><tr><th>Zone</th><th>Statut</th><th>Créée le</th><th>Action</th></tr></thead><tbody>{data.zones.map(z=><tr key={z.id}><td><b>{z.name}</b></td><td><Pill tone={z.is_active?'green':'amber'}>{z.is_active?'Active':'Brouillon / inactive'}</Pill></td><td>{date(z.created_at)}</td><td><button className={z.is_active?'danger small-btn':'secondary small-btn'} disabled={!!busy} onClick={()=>act('set_service_zone_active',{zone_id:z.id,is_active:!z.is_active},'zone-'+z.id)}>{z.is_active?'Désactiver':'Activer'}</button></td></tr>)}</tbody></table></div></Panel>
+        <Panel title="Zones de service" subtitle="Une zone reste inactive jusqu’à validation de son périmètre géographique."><div className="form-grid"><label>Nom de la zone<input value={zoneName} onChange={e=>setZoneName(e.target.value)} placeholder="Ex. Dakar Plateau" /></label><label className="span-2">Coordonnées du polygone (longitude,latitude par ligne)<textarea rows="4" value={coordinates} onChange={e=>setCoordinates(e.target.value)} placeholder="-17.48,14.68&#10;-17.42,14.68&#10;-17.42,14.74&#10;-17.48,14.74&#10;-17.48,14.68" /></label><div><button className="primary" disabled={!!busy||!zoneName.trim()||!coordinates.trim()} onClick={async()=>{const saved=await act('create_service_zone',{name:zoneName,coordinates},'zone-create');if(saved){setZoneName('');setCoordinates('');}}}>Créer une zone brouillon</button></div></div><div className="table-wrap"><table><thead><tr><th>Zone</th><th>Statut</th><th>Créée le</th><th>Action</th></tr></thead><tbody>{data.zones.map(z=><tr key={z.id}><td><b>{z.name}</b></td><td><Pill tone={z.is_active?'green':'amber'}>{z.is_active?'Active':'Brouillon / inactive'}</Pill></td><td>{date(z.created_at)}</td><td><button className={z.is_active?'danger small-btn':'secondary small-btn'} disabled={!!busy} onClick={()=>act('set_service_zone_active',{zone_id:z.id,is_active:!z.is_active},'zone-'+z.id)}>{z.is_active?'Désactiver':'Activer'}</button></td></tr>)}</tbody></table></div></Panel>
         <Panel title="Règles tarifaires" subtitle="Les nouveaux tarifs sont enregistrés en brouillon."><div className="form-grid"><label>Zone<select value={fare.zone_id} onChange={e=>setFare({...fare,zone_id:e.target.value})}><option value="">Sélectionner une zone</option>{data.zones.map(z=><option key={z.id} value={z.id}>{z.name}</option>)}</select></label><label>Nom du tarif<input value={fare.name} onChange={e=>setFare({...fare,name:e.target.value})}/></label><label>Prix de base (FCFA)<input type="number" min="0" value={fare.base_fare_xof} onChange={e=>setFare({...fare,base_fare_xof:e.target.value})}/></label><label>Prix par km (FCFA)<input type="number" min="0" value={fare.per_km_xof} onChange={e=>setFare({...fare,per_km_xof:e.target.value})}/></label><label>Tarif minimum (FCFA)<input type="number" min="1" value={fare.minimum_fare_xof} onChange={e=>setFare({...fare,minimum_fare_xof:e.target.value})}/></label><label>Commission plateforme (%)<input type="number" min="0" max="50" step="0.1" value={fare.commission_percent} onChange={e=>setFare({...fare,commission_percent:e.target.value})}/></label><div><button className="primary" disabled={!!busy||!fare.zone_id} onClick={()=>act('create_fare_rule',{...fare,base_fare_xof:Number(fare.base_fare_xof),per_km_xof:Number(fare.per_km_xof),minimum_fare_xof:Number(fare.minimum_fare_xof),commission_percent:Number(fare.commission_percent)},'fare-create')}>Enregistrer le tarif</button></div></div><div className="table-wrap"><table><thead><tr><th>Règle</th><th>Zone</th><th>Base</th><th>Par km</th><th>Minimum</th><th>Commission</th><th>Statut</th><th>Action</th></tr></thead><tbody>{data.fares.map(f=><tr key={f.id}><td><b>{f.name}</b></td><td>{data.zones.find(z=>z.id===f.zone_id)?.name||'—'}</td><td>{money(f.base_fare_xof)}</td><td>{money(f.per_km_xof)}</td><td>{money(f.minimum_fare_xof)}</td><td>{f.commission_percent}%</td><td><Pill tone={f.is_active?'green':'amber'}>{f.is_active?'Active':'Brouillon'}</Pill></td><td><button className={f.is_active?'danger small-btn':'secondary small-btn'} disabled={!!busy} onClick={()=>act('set_fare_rule_active',{rule_id:f.id,is_active:!f.is_active},'fare-'+f.id)}>{f.is_active?'Désactiver':'Activer'}</button></td></tr>)}</tbody></table></div></Panel>
       </>}
       {tab === 'payments' && <><Panel title="Transactions de paiement" subtitle="Suivi des paiements Wave, Orange Money et espèces."><div className="table-wrap"><table><thead><tr><th>Référence livraison</th><th>Prestataire</th><th>Montant</th><th>Statut</th><th>Date</th></tr></thead><tbody>{data.payments.map(p=><tr key={p.id}><td>{data.deliveries.find(d=>d.id===p.delivery_id)?.public_reference||p.delivery_id.slice(0,8)}</td><td>{p.provider}</td><td><b>{money(p.amount_xof)}</b></td><td><Pill tone={p.status==='succeeded'?'green':p.status==='failed'?'red':'amber'}>{p.status}</Pill></td><td>{date(p.created_at)}</td></tr>)}</tbody></table></div></Panel><Panel title="Grand livre financier" subtitle="Écritures comptables enregistrées par le backend."><div className="table-wrap"><table><thead><tr><th>Type</th><th>Montant</th><th>Description</th><th>Date</th></tr></thead><tbody>{data.ledger.map(l=><tr key={l.id}><td>{l.entry_type}</td><td><b>{money(l.amount_xof)}</b></td><td>{l.description||'—'}</td><td>{date(l.created_at)}</td></tr>)}</tbody></table></div></Panel></>}
