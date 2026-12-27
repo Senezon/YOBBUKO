@@ -177,11 +177,18 @@ export default function App() {
       return;
     }
     let active = true;
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(({ data, error: sessionError }) => {
       if (!active) return;
+      if (sessionError) {
+        setError('Impossible de restaurer votre session. Vérifiez votre connexion puis réessayez.');
+        return;
+      }
       setSession(data.session);
       if (data.session?.user) void loadProfile(data.session.user.id);
-      setBooting(false);
+    }).catch(() => {
+      if (active) setError('Impossible de restaurer votre session. Vérifiez votre connexion puis réessayez.');
+    }).finally(() => {
+      if (active) setBooting(false);
     });
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
