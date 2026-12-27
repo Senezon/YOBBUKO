@@ -44,5 +44,15 @@ Expo / React Native application for the YOBBUKO customer and rider experiences o
 - The Expo fingerprint toolchain's transitive `minimatch` dependency is overridden to patched `11.0.27`; keep this override and the npm lockfile synchronized.
 - Do not accept live orders until SMS, zone/fare setup, payment providers, insurance, and operational/legal launch checks are complete.
 
+## Device builds
+
+EAS Build profiles are provided in `eas.json`:
+- Preview: internal Android APK and iOS ad hoc build for registered devices.
+- Production: Android App Bundle and iOS App Store build.
+
+Before the first cloud build, link this Expo project to an Expo account with `eas init` from this directory. This writes the EAS project ID into the Expo app configuration. Then run `eas build --platform all --profile preview`. Android preview APKs can be installed directly. iOS internal builds require an Apple Developer account and the test device registered with EAS; otherwise use TestFlight after configuring App Store Connect credentials. Production builds are not submitted automatically.
+
+The cloud build also needs the YOBBUKO Supabase URL and publishable key as EAS environment variables. Do not add Orange credentials, service-role keys, or other secrets to `EXPO_PUBLIC_*` variables.
+
 ## Checks
 Run `npm ci`, `npm run typecheck`, `npx expo install --check`, and `npx expo-doctor` from this directory. CI also audits dependencies and exports Android and iOS bundles.
