@@ -220,6 +220,25 @@ export default function App() {
     };
   }, [loadProfile]);
 
+  useEffect(() => {
+    if (!supabase || !userId || !profile || profile.role === 'admin') return;
+    const column = profile.role === 'rider' ? 'rider_id' : 'customer_id';
+    const channel = supabase
+      .channel('delivery-updates-' + profile.role + '-' + userId)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'deliveries',
+        filter: column + '=eq.' + userId,
+      }, () => {
+        void loadProfile(userId);
+      })
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [userId, profile?.role, loadProfile]);
+
   const sendOtp = async () => {
     if (!supabase || busy) return;
     const phone = normalizeSenegalPhone(phoneInput);
