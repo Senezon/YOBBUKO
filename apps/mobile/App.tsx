@@ -410,6 +410,13 @@ export default function App() {
         p_delivery_id: deliveryId, p_pin: pinInputs[deliveryId] ?? '',
       });
       if (result?.error) { setError(result.error.message); return; }
+      if (action !== 'dropoff' && result?.data !== true) {
+        setError(action === 'reject'
+          ? 'Cette offre a expiré ou n’est plus disponible. La recherche d’un autre livreur a été relancée.'
+          : 'Cette action n’a pas été confirmée. Actualisez vos livraisons.');
+        await refresh();
+        return;
+      }
       if (action === 'dropoff' && result?.data?.ok !== true) {
         setError(result?.data?.code === 'PIN_INCORRECT' ? 'Code incorrect. Vérifiez le code communiqué par le destinataire.' : 'La confirmation de livraison a échoué : ' + (result?.data?.code ?? 'erreur inconnue'));
         return;
