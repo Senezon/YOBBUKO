@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import * as Location from 'expo-location';
 import MapView, { Marker } from 'react-native-maps';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './src/lib/supabase';
@@ -239,6 +240,43 @@ export default function App() {
     };
   }, [userId, profile?.role, loadProfile]);
 
+  useEffect(() => {
+    if (!supabase || profile?.role !== 'rider' || !rider?.is_approved || !rider.is_available || !userId) return;
+    let active = true;
+    let subscription: Location.LocationSubscription | null = null;
+    const startTracking = async () => {
+      try {
+        const permission = await Location.getForegroundPermissionsAsync();
+        if (permission.status !== 'granted') {
+          if (active) setError('La localisation est nécessaire pour rester disponible aux courses.');
+          return;
+        }
+        subscription = await Location.watchPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+          timeInterval: 15000,
+          distanceInterval: 50,
+        }, position => {
+          if (!active || !supabase) return;
+          void supabase.rpc('update_rider_location', {
+            p_lat: position.coords.latitude,
+            p_lng: position.coords.longitude,
+          }).then(({ error: locationError }) => {
+            if (active && locationError) setError('Mise à jour de position impossible. Vérifiez votre connexion.');
+          }).catch(() => {
+            if (active) setError('Connexion perdue pendant la mise à jour de votre position.');
+          });
+        });
+      } catch {
+        if (active) setError('Impossible de démarrer le suivi de position. Vérifiez les autorisations.');
+      }
+    };
+    void startTracking();
+    return () => {
+      active = false;
+      subscription?.remove();
+    };
+  }, [userId, profile?.role, rider?.is_approved, rider?.is_available]);
+
   const sendOtp = async () => {
     if (!supabase || busy) return;
     const phone = normalizeSenegalPhone(phoneInput);
@@ -337,13 +375,27 @@ export default function App() {
     if (!supabase || !rider || busy) return;
     setBusy(true); setError('');
     try {
+      const goingOnline = !rider.is_available;
+      if (goingOnline) {
+        const permission = await Location.requestForegroundPermissionsAsync();
+        if (permission.status !== 'granted') {
+          setError('Autorisez la localisation pendant l’utilisation de YOBBUKO pour recevoir des courses à proximité.');
+          return;
+        }
+        const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        const { error: locationError } = await supabase.rpc('update_rider_location', {
+          p_lat: position.coords.latitude,
+          p_lng: position.coords.longitude,
+        });
+        if (locationError) { setError('Impossible de partager votre position. Réessayez avant de passer en ligne.'); return; }
+      }
       const { error: availabilityError } = await supabase.rpc('set_rider_availability', {
-        p_available: !rider.is_available,
+        p_available: goingOnline,
       });
       if (availabilityError) { setError(availabilityError.message); return; }
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Impossible de modifier votre disponibilité. Réessayez.');
+      setError(err instanceof Error ? err.message : 'Impossible de modifier votre disponibilité. Vérifiez la localisation et réessayez.');
     } finally {
       setBusy(false);
     }
