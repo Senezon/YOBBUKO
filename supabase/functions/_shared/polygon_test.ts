@@ -1,5 +1,10 @@
-import { assertEquals } from "jsr:@std/assert@1";
 import { parsePolygon } from "./polygon.ts";
+
+function assertEquals<T>(actual: T, expected: T, message = "Values differ"): void {
+  if (actual !== expected) {
+    throw new Error(`${message}: expected ${String(expected)}, received ${String(actual)}`);
+  }
+}
 
 Deno.test("accepts a closed polygon and preserves longitude,latitude order", () => {
   assertEquals(
