@@ -9,8 +9,9 @@ Expo / React Native application for the YOBBUKO customer and rider experiences o
 ## Setup
 1. Copy `.env.example` to `.env`.
 2. Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for the YOBBUKO Supabase project.
-3. Install dependencies with `npm install`.
-4. Run `npm start` and scan the QR code with Expo Go.
+3. Set `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` to a Google Maps Android SDK key restricted to the YOBBUKO Android package and signing certificate. The key is injected into the native Android app config at build time; do not use an unrestricted key.
+4. Install dependencies with `npm install`.
+5. Run `npm start` and scan the QR code with Expo Go.
 
 ## Implemented
 - French-first YOBBUKO mobile shell.
@@ -28,6 +29,7 @@ Expo / React Native application for the YOBBUKO customer and rider experiences o
 ## Configuration still required
 - Enable Supabase Phone Auth and configure a supported SMS provider or a verified Auth Send SMS Hook before real OTP sign-in can work. The separate Orange transactional-SMS Edge Function does not automatically configure Supabase Auth OTP delivery.
 - Add the YOBBUKO Supabase URL and publishable key to the local `.env`; never place service-role keys or provider secrets in the app.
+- Add a restricted Google Maps Android SDK key before producing standalone Android builds; map rendering in a native Android binary is not validated until this key is configured.
 - Configure and validate Dakar service-zone boundaries and active fare rules before customers can request quotes; the app rejects locations outside configured zones.
 - Finish customer address/map selection, quote and booking screens, realtime tracking, payments, and the operations web console.
 
