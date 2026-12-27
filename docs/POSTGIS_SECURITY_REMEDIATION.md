@@ -28,8 +28,9 @@ Support request:
 
 - The PostGIS extension is in `public`, version 3.3.7, and `extrelocatable = false`.
 - The `anon` role has write privileges on `public.spatial_ref_sys`.
-- The application functions that use PostGIS must retain a search path containing `extensions` after the move. `assign_nearest_rider`, `get_delivery_tracking`, `quote_delivery`, and `update_rider_location` already set `search_path = public, extensions`. `activate_rider_with_location` uses fully qualified `extensions.*` names with an empty search path.
-- Re-scan every function that references PostGIS before Support performs the move.
+- The live database pre-move scan (Postgres-owned application functions, excluding extension-owned functions) confirms these functions already set `search_path = public, extensions`: `assign_nearest_rider`, `get_delivery_tracking`, `quote_delivery`, and `update_rider_location`.
+- `activate_rider_with_location` and `set_delivery_pin` use fully qualified `extensions.*` PostGIS/extension calls with an empty search path; these do not need an added search-path entry.
+- The remaining application functions returned by the scan either do not call PostGIS directly or operate on geography values without direct PostGIS function references. Re-run the official Supabase pre-move function scan immediately before Support performs the move, and inspect any newly added functions.
 
 
 The PostGIS extent helper overloads in `public` are owned by `supabase_admin` as extension objects; the SQL editor's `postgres` role cannot change their ACLs. The Security Advisor may therefore continue reporting these extension-owned `SECURITY DEFINER` helpers until Supabase Support relocates PostGIS to `extensions`. Do not attempt to change extension ownership or drop/recreate the extension to suppress the warning.
