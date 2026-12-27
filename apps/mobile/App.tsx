@@ -434,7 +434,10 @@ function RiderHome({ profile, onProfileChanged }: { profile: Profile; onProfileC
   }
   useEffect(() => { void refresh().catch(e => setMessage(errText(e))); }, [profile.id]);
   useEffect(() => {
-    if (!rider?.is_available) return;
+    // Dispatch marks an assigned rider unavailable to prevent a second offer.
+    // Keep foreground GPS running through the active delivery lifecycle too.
+    const hasActiveDelivery = orders.some(order => ['assigned', 'accepted', 'picked_up'].includes(order.status));
+    if (!rider || (!rider.is_available && !hasActiveDelivery)) return;
     let active = true;
     let uploadingLocation = false;
     let subscription: Location.LocationSubscription | null = null;
@@ -475,7 +478,7 @@ function RiderHome({ profile, onProfileChanged }: { profile: Profile; onProfileC
       active = false;
       subscription?.remove();
     };
-  }, [rider?.is_available, profile.id]);
+  }, [rider?.is_available, orders, profile.id]);
   useEffect(() => {
     const channel = supabase.channel('rider-assignments-' + profile.id)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'deliveries', filter: 'rider_id=eq.' + profile.id }, () => { void refresh().catch(e => setMessage(errText(e))); })
