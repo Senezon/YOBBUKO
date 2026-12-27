@@ -253,8 +253,8 @@ export default function App() {
         }
         subscription = await Location.watchPositionAsync({
           accuracy: Location.Accuracy.Balanced,
-          timeInterval: 15000,
-          distanceInterval: 50,
+          timeInterval: 60000,
+          distanceInterval: 100,
         }, position => {
           if (!active || !supabase) return;
           void supabase.rpc('update_rider_location', {
