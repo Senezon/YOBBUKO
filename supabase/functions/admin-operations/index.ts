@@ -104,7 +104,7 @@ Deno.serve(async (req: Request) => {
   if (body.action === "create_service_zone") {
     const name = textValue(body.name, 100);
     const boundary = parsePolygon(body.coordinates);
-    if (!name || !boundary) return respond({ error: "Enter a zone name and a closed polygon with 4–101 longitude,latitude points." }, 400);
+    if (!name || !boundary) return respond({ error: "Enter a zone name and a closed polygon with 4–2,001 longitude,latitude points." }, 400);
     const { data: zone, error } = await db.from("service_zones")
       .insert({ name, boundary, is_active: false }).select("id,name,is_active").single();
     if (error || !zone) return respond({ error: "Zone could not be saved. Check that the polygon is valid and does not self-intersect." }, 400);
