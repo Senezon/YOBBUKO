@@ -169,7 +169,7 @@ export default function App() {
   }, [loadProfile]);
 
   const sendOtp = async () => {
-    if (!supabase) return;
+    if (!supabase || busy) return;
     const phone = normalizeSenegalPhone(phoneInput);
     if (!phone) {
       setError('Entrez un numéro sénégalais valide de 9 chiffres, avec ou sans +221.');
@@ -180,33 +180,45 @@ export default function App() {
       return;
     }
     setBusy(true); setError('');
-    const { error: authError } = await supabase.auth.signInWithOtp({
-      phone,
-      options: { shouldCreateUser: true, data: { full_name: fullName.trim() } },
-    });
-    setBusy(false);
-    if (authError) {
-      setError(authError.message);
-      return;
+    try {
+      const { error: authError } = await supabase.auth.signInWithOtp({
+        phone,
+        options: { shouldCreateUser: true, data: { full_name: fullName.trim() } },
+      });
+      if (authError) {
+        setError(authError.message);
+        return;
+      }
+      setPhoneInput(phone);
+      setOtpSent(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible d’envoyer le code SMS. Vérifiez votre connexion et réessayez.');
+    } finally {
+      setBusy(false);
     }
-    setPhoneInput(phone);
-    setOtpSent(true);
   };
 
+
   const verifyOtp = async () => {
-    if (!supabase) return;
+    if (!supabase || busy) return;
     const phone = normalizeSenegalPhone(phoneInput);
-    if (!phone || !/^\d{6}$/.test(otp.trim())) {
+    if (!phone || !/^\\d{6}$/.test(otp.trim())) {
       setError('Saisissez le code SMS à 6 chiffres.');
       return;
     }
     setBusy(true); setError('');
-    const { error: verifyError } = await supabase.auth.verifyOtp({
-      phone, token: otp.trim(), type: 'sms',
-    });
-    setBusy(false);
-    if (verifyError) setError(verifyError.message);
+    try {
+      const { error: verifyError } = await supabase.auth.verifyOtp({
+        phone, token: otp.trim(), type: 'sms',
+      });
+      if (verifyError) setError(verifyError.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'La vérification a échoué. Vérifiez votre connexion et réessayez.');
+    } finally {
+      setBusy(false);
+    }
   };
+
 
   const refresh = async () => {
     if (userId) await loadProfile(userId);
