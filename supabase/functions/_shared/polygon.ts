@@ -1,10 +1,10 @@
 export function parsePolygon(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 120000) return null;
-  const pairs = value.split(/[\\n;]+/).map((line) => line.trim()).filter(Boolean);
+  const pairs = value.split(/[\n;]+/).map((line) => line.trim()).filter(Boolean);
   if (pairs.length < 4 || pairs.length > 2001) return null;
   const points: Array<[number, number]> = [];
   for (const pair of pairs) {
-    const match = pair.match(/^(-?\\d+(?:\\.\\d+)?)\\s*,\\s*(-?\\d+(?:\\.\\d+)?)$/);
+    const match = pair.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
     if (!match) return null;
     const longitude = Number(match[1]);
     const latitude = Number(match[2]);
