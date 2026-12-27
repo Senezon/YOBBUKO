@@ -223,8 +223,9 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase || !userId || !profile || profile.role === 'admin') return;
+    const client = supabase;
     const column = profile.role === 'rider' ? 'rider_id' : 'customer_id';
-    const channel = supabase
+    const channel = client
       .channel('delivery-updates-' + profile.role + '-' + userId)
       .on('postgres_changes', {
         event: '*',
@@ -236,7 +237,7 @@ export default function App() {
       })
       .subscribe();
     return () => {
-      void supabase.removeChannel(channel);
+      void client.removeChannel(channel);
     };
   }, [userId, profile?.role, loadProfile]);
 
