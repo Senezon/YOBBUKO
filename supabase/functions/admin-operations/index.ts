@@ -100,9 +100,16 @@ Deno.serve(async (req: Request) => {
     if (!isUuid(body.zone_id) || typeof body.is_active !== "boolean") return respond({ error: "Valid zone_id and is_active are required." }, 400);
     const { data: zone, error: readError } = await db.from("service_zones").select("id,name,boundary").eq("id", body.zone_id).maybeSingle();
     if (readError || !zone) return respond({ error: "Service zone not found." }, 404);
-    if (body.is_active && !zone.boundary) return respond({ error: "A zone needs a valid geographic boundary before activation." }, 409);
-    const { error } = await db.from("service_zones").update({ is_active: body.is_active }).eq("id", body.zone_id);
-    if (error) return respond({ error: "Zone status could not be updated." }, 409);
+    const { error } = await db.rpc("admin_set_service_zone_active", {
+      p_zone_id: body.zone_id,
+      p_is_active: body.is_active,
+    });
+    if (error) {
+      const message = error.message.includes("valid geographic boundary")
+        ? "A zone needs a valid geographic boundary before activation."
+        : "Zone status could not be updated.";
+      return respond({ error: message }, 409);
+    }
     const audited = await audit(body.is_active ? "service_zone_activated" : "service_zone_deactivated", "service_zone", String(body.zone_id), { name: zone.name });
     return respond({ ok: true, message: body.is_active ? "Zone activée." : "Zone désactivée.", audit_warning: !audited });
   }
