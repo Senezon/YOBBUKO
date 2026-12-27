@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -110,6 +110,7 @@ export default function App() {
   const [dropoffPoint, setDropoffPoint] = useState<{latitude:number;longitude:number}|null>(null);
   const [quote, setQuote] = useState<{quote_id:string;fare_xof:number;distance_meters:number;expires_at:string}|null>(null);
   const [error, setError] = useState('');
+  const profileLoadId = useRef(0);
 
   useEffect(() => {
     if (!quote) return;
@@ -131,8 +132,10 @@ export default function App() {
 
   const loadProfile = useCallback(async (id: string) => {
     if (!supabase) return;
+    const requestId = ++profileLoadId.current;
     const { data, error: profileError } = await supabase
       .from('profiles').select('id,full_name,phone_e164,role').eq('id', id).maybeSingle();
+    if (requestId !== profileLoadId.current) return;
     if (profileError) {
       setError('Impossible de charger votre profil. Réessayez.');
       return;
@@ -144,17 +147,18 @@ export default function App() {
       return;
     }
 
+    let riderData: RiderProfile | null = null;
     if (data.role === 'rider') {
-      const { data: riderData, error: riderError } = await supabase.from('rider_profiles')
+      const { data: loadedRider, error: riderError } = await supabase.from('rider_profiles')
         .select('is_approved,is_available,vehicle_type').eq('user_id', id).maybeSingle();
+      if (requestId !== profileLoadId.current) return;
       if (riderError) {
         setError('Impossible de charger votre profil livreur. Réessayez.');
         return;
       }
-      setRider(riderData as RiderProfile | null);
-    } else {
-      setRider(null);
+      riderData = loadedRider as RiderProfile | null;
     }
+    setRider(riderData);
 
     if (data.role === 'admin') {
       setDeliveries([]);
@@ -164,6 +168,7 @@ export default function App() {
     const { data: rows, error: deliveriesError } = await supabase.from('deliveries')
       .select('id,public_reference,pickup_label,dropoff_label,quoted_fare_xof,status,created_at')
       .eq(column, id).order('created_at', { ascending: false }).limit(20);
+    if (requestId !== profileLoadId.current) return;
     if (deliveriesError) {
       setError('Impossible de charger vos livraisons. Actualisez pour réessayer.');
       return;
