@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - "apps/operations/**"
+      - "supabase/functions/admin-operations/**"
       - ".github/workflows/operations-checks.yml"
   pull_request:
     paths:
       - "apps/operations/**"
+      - "supabase/functions/admin-operations/**"
       - ".github/workflows/operations-checks.yml"
 
 jobs:
@@ -31,3 +33,14 @@ jobs:
       - name: Dependency security audit
         run: npm audit --audit-level=high
       - run: npm run build
+
+  edge-function:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check admin operations Edge Function
+        run: deno check supabase/functions/admin-operations/index.ts
