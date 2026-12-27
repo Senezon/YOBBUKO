@@ -44,3 +44,5 @@ jobs:
           deno-version: v2.x
       - name: Type-check admin operations Edge Function
         run: deno check supabase/functions/admin-operations/index.ts
+      - name: Test service-zone polygon parser
+        run: deno test supabase/functions/_shared/polygon_test.ts
