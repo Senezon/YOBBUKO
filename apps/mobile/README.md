@@ -20,6 +20,7 @@ Expo / React Native application for the YOBBUKO customer and rider experiences o
 - Profile and role loaded from the protected `profiles` table; the app does not expose a client-side role switch.
 - Customer map-based pickup/drop-off selection and server-calculated XOF fare quotes.
 - Customer delivery creation from a valid, unexpired quote, followed by dispatch invocation.
+- Quote expiry displayed from the server timestamp and enforced in the mobile UI; expired quotes are cleared before booking.
 - Customer delivery history from the authenticated user's own records.
 - Rider application through the server-side `apply_as_rider` RPC.
 - Rider approval status and online/offline availability through the server-side `set_rider_availability` RPC.
@@ -31,7 +32,7 @@ Expo / React Native application for the YOBBUKO customer and rider experiences o
 - Add the YOBBUKO Supabase URL and publishable key to the local `.env`; never place service-role keys or provider secrets in the app.
 - Add a restricted Google Maps Android SDK key before producing standalone Android builds; map rendering in a native Android binary is not validated until this key is configured.
 - Configure and validate Dakar service-zone boundaries and active fare rules before customers can request quotes; the app rejects locations outside configured zones.
-- Finish customer address/map selection, quote and booking screens, realtime tracking, payments, and the operations web console.
+- Complete customer address quality and map UX, realtime tracking, payments, and the operations web console.
 
 ## Security notes
 - The role shown in the app is read from the database profile and is not user-selectable.
