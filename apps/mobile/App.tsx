@@ -138,20 +138,37 @@ export default function App() {
       return;
     }
     setProfile(data as Profile | null);
-    if (data?.role === 'rider') {
-      const { data: riderData } = await supabase.from('rider_profiles')
+    if (!data) {
+      setRider(null);
+      setDeliveries([]);
+      return;
+    }
+
+    if (data.role === 'rider') {
+      const { data: riderData, error: riderError } = await supabase.from('rider_profiles')
         .select('is_approved,is_available,vehicle_type').eq('user_id', id).maybeSingle();
+      if (riderError) {
+        setError('Impossible de charger votre profil livreur. Réessayez.');
+        return;
+      }
       setRider(riderData as RiderProfile | null);
     } else {
       setRider(null);
     }
-    if (data) {
-      const column = data.role === 'rider' ? 'rider_id' : 'customer_id';
-      const { data: rows } = await supabase.from('deliveries')
-        .select('id,public_reference,pickup_label,dropoff_label,quoted_fare_xof,status,created_at')
-        .eq(column, id).order('created_at', { ascending: false }).limit(20);
-      setDeliveries((rows ?? []) as Delivery[]);
+
+    if (data.role === 'admin') {
+      setDeliveries([]);
+      return;
     }
+    const column = data.role === 'rider' ? 'rider_id' : 'customer_id';
+    const { data: rows, error: deliveriesError } = await supabase.from('deliveries')
+      .select('id,public_reference,pickup_label,dropoff_label,quoted_fare_xof,status,created_at')
+      .eq(column, id).order('created_at', { ascending: false }).limit(20);
+    if (deliveriesError) {
+      setError('Impossible de charger vos livraisons. Actualisez pour réessayer.');
+      return;
+    }
+    setDeliveries((rows ?? []) as Delivery[]);
   }, []);
 
   useEffect(() => {
