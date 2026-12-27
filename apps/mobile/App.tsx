@@ -225,47 +225,62 @@ export default function App() {
   };
 
   const cancelDelivery = async (deliveryId: string) => {
-    if (!supabase) return;
+    if (!supabase || busy) return;
     setBusy(true); setError('');
-    const { data, error: cancelError } = await supabase.rpc('cancel_own_pending_delivery', {
-      p_delivery_id: deliveryId,
-      p_reason: 'Cancelled by customer',
-    });
-    setBusy(false);
-    if (cancelError) { setError(cancelError.message); return; }
-    if (data !== true) {
-      setError('Cette livraison ne peut plus être annulée. Actualisez son statut.');
+    try {
+      const { data, error: cancelError } = await supabase.rpc('cancel_own_pending_delivery', {
+        p_delivery_id: deliveryId,
+        p_reason: 'Cancelled by customer',
+      });
+      if (cancelError) { setError(cancelError.message); return; }
+      if (data !== true) {
+        setError('Cette livraison ne peut plus être annulée. Actualisez son statut.');
+        await refresh();
+        return;
+      }
       await refresh();
-      return;
+      Alert.alert('Livraison annulée', 'Votre demande a bien été annulée.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible d’annuler la livraison. Réessayez.');
+    } finally {
+      setBusy(false);
     }
-    await refresh();
-    Alert.alert('Livraison annulée', 'Votre demande a bien été annulée.');
   };
 
   const applyAsRider = async () => {
-    if (!supabase) return;
+    if (!supabase || busy) return;
     setBusy(true); setError('');
-    const { error: applyError } = await supabase.rpc('apply_as_rider', { p_vehicle_type: vehicle });
-    setBusy(false);
-    if (applyError) { setError(applyError.message); return; }
-    await refresh();
-    Alert.alert('Candidature envoyée', 'Votre compte livreur attend la validation de YOBBUKO.');
+    try {
+      const { error: applyError } = await supabase.rpc('apply_as_rider', { p_vehicle_type: vehicle });
+      if (applyError) { setError(applyError.message); return; }
+      await refresh();
+      Alert.alert('Candidature envoyée', 'Votre compte livreur attend la validation de YOBBUKO.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible d’envoyer votre candidature. Réessayez.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const toggleAvailability = async () => {
-    if (!supabase || !rider) return;
+    if (!supabase || !rider || busy) return;
     setBusy(true); setError('');
-    const { error: availabilityError } = await supabase.rpc('set_rider_availability', {
-      p_available: !rider.is_available,
-    });
-    setBusy(false);
-    if (availabilityError) { setError(availabilityError.message); return; }
-    await refresh();
+    try {
+      const { error: availabilityError } = await supabase.rpc('set_rider_availability', {
+        p_available: !rider.is_available,
+      });
+      if (availabilityError) { setError(availabilityError.message); return; }
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible de modifier votre disponibilité. Réessayez.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const requestQuote = async () => {
-    if (!supabase || !pickupPoint || !dropoffPoint) {
-      setError('Sélectionnez le point de retrait et la destination sur la carte.');
+    if (!supabase || busy || !pickupPoint || !dropoffPoint) {
+      if (!pickupPoint || !dropoffPoint) setError('Sélectionnez le point de retrait et la destination sur la carte.');
       return;
     }
     if (!pickupLabel.trim() || !dropoffLabel.trim()) {
@@ -273,15 +288,25 @@ export default function App() {
       return;
     }
     setBusy(true); setError(''); setQuote(null);
-    const { data, error: quoteError } = await supabase.rpc('quote_delivery', {
-      p_pickup_lat: pickupPoint.latitude,
-      p_pickup_lng: pickupPoint.longitude,
-      p_dropoff_lat: dropoffPoint.latitude,
-      p_dropoff_lng: dropoffPoint.longitude,
-    });
-    setBusy(false);
-    if (quoteError) { setError(quoteError.message); return; }
-    setQuote(data as {quote_id:string;fare_xof:number;distance_meters:number;expires_at:string});
+    try {
+      const { data, error: quoteError } = await supabase.rpc('quote_delivery', {
+        p_pickup_lat: pickupPoint.latitude,
+        p_pickup_lng: pickupPoint.longitude,
+        p_dropoff_lat: dropoffPoint.latitude,
+        p_dropoff_lng: dropoffPoint.longitude,
+      });
+      if (quoteError) { setError(quoteError.message); return; }
+      if (!data || typeof data.quote_id !== 'string' || typeof data.fare_xof !== 'number' ||
+          typeof data.distance_meters !== 'number' || typeof data.expires_at !== 'string') {
+        setError('Le devis reçu est invalide. Vérifiez les emplacements et réessayez.');
+        return;
+      }
+      setQuote(data as {quote_id:string;fare_xof:number;distance_meters:number;expires_at:string});
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible de calculer le tarif. Vérifiez votre connexion et réessayez.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const placeDelivery = async () => {
@@ -345,12 +370,17 @@ export default function App() {
   };
 
   const signOut = async () => {
-    if (!supabase) return;
-    setBusy(true);
-    const { error: signOutError } = await supabase.auth.signOut();
-    setBusy(false);
-    if (signOutError) setError(signOutError.message);
-    else { setOtpSent(false); setOtp(''); setTab('home'); }
+    if (!supabase || busy) return;
+    setBusy(true); setError('');
+    try {
+      const { error: signOutError } = await supabase.auth.signOut();
+      if (signOutError) setError(signOutError.message);
+      else { setOtpSent(false); setOtp(''); setTab('home'); }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible de vous déconnecter. Réessayez.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const riderDeliveryAction = async (deliveryId: string, action: 'accept' | 'reject' | 'pickup' | 'dropoff') => {
