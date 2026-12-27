@@ -133,47 +133,54 @@ export default function App() {
   const loadProfile = useCallback(async (id: string) => {
     if (!supabase) return;
     const requestId = ++profileLoadId.current;
-    const { data, error: profileError } = await supabase
-      .from('profiles').select('id,full_name,phone_e164,role').eq('id', id).maybeSingle();
-    if (requestId !== profileLoadId.current) return;
-    if (profileError) {
-      setError('Impossible de charger votre profil. Réessayez.');
-      return;
-    }
-    setProfile(data as Profile | null);
-    if (!data) {
-      setRider(null);
-      setDeliveries([]);
-      return;
-    }
-
-    let riderData: RiderProfile | null = null;
-    if (data.role === 'rider') {
-      const { data: loadedRider, error: riderError } = await supabase.from('rider_profiles')
-        .select('is_approved,is_available,vehicle_type').eq('user_id', id).maybeSingle();
+    try {
+      const { data, error: profileError } = await supabase
+        .from('profiles').select('id,full_name,phone_e164,role').eq('id', id).maybeSingle();
       if (requestId !== profileLoadId.current) return;
-      if (riderError) {
-        setError('Impossible de charger votre profil livreur. Réessayez.');
+      if (profileError) {
+        setError('Impossible de charger votre profil. Vérifiez votre connexion puis réessayez.');
         return;
       }
-      riderData = loadedRider as RiderProfile | null;
-    }
-    setRider(riderData);
+      setProfile(data as Profile | null);
+      if (!data) {
+        setRider(null);
+        setDeliveries([]);
+        return;
+      }
 
-    if (data.role === 'admin') {
-      setDeliveries([]);
-      return;
+      let riderData: RiderProfile | null = null;
+      if (data.role === 'rider') {
+        const { data: loadedRider, error: riderError } = await supabase.from('rider_profiles')
+          .select('is_approved,is_available,vehicle_type').eq('user_id', id).maybeSingle();
+        if (requestId !== profileLoadId.current) return;
+        if (riderError) {
+          setError('Impossible de charger votre profil livreur. Vérifiez votre connexion puis réessayez.');
+          return;
+        }
+        riderData = loadedRider as RiderProfile | null;
+      }
+      if (requestId !== profileLoadId.current) return;
+      setRider(riderData);
+
+      if (data.role === 'admin') {
+        setDeliveries([]);
+        return;
+      }
+      const column = data.role === 'rider' ? 'rider_id' : 'customer_id';
+      const { data: rows, error: deliveriesError } = await supabase.from('deliveries')
+        .select('id,public_reference,pickup_label,dropoff_label,quoted_fare_xof,status,created_at')
+        .eq(column, id).order('created_at', { ascending: false }).limit(20);
+      if (requestId !== profileLoadId.current) return;
+      if (deliveriesError) {
+        setError('Impossible de charger vos livraisons. Actualisez pour réessayer.');
+        return;
+      }
+      setDeliveries((rows ?? []) as Delivery[]);
+    } catch {
+      if (requestId === profileLoadId.current) {
+        setError('Une erreur réseau empêche le chargement de votre compte. Vérifiez votre connexion puis actualisez.');
+      }
     }
-    const column = data.role === 'rider' ? 'rider_id' : 'customer_id';
-    const { data: rows, error: deliveriesError } = await supabase.from('deliveries')
-      .select('id,public_reference,pickup_label,dropoff_label,quoted_fare_xof,status,created_at')
-      .eq(column, id).order('created_at', { ascending: false }).limit(20);
-    if (requestId !== profileLoadId.current) return;
-    if (deliveriesError) {
-      setError('Impossible de charger vos livraisons. Actualisez pour réessayer.');
-      return;
-    }
-    setDeliveries((rows ?? []) as Delivery[]);
   }, []);
 
   useEffect(() => {
