@@ -135,21 +135,33 @@ export default function App() {
       setError('Impossible de charger votre profil. Réessayez.');
       return;
     }
-    setProfile(data as Profile | null);
+    let riderData: RiderProfile | null = null;
     if (data?.role === 'rider') {
-      const { data: riderData } = await supabase.from('rider_profiles')
+      const riderResult = await supabase.from('rider_profiles')
         .select('is_approved,is_available,vehicle_type').eq('user_id', id).maybeSingle();
-      setRider(riderData as RiderProfile | null);
-    } else {
-      setRider(null);
+      if (riderResult.error) {
+        setError('Impossible de charger votre statut de livreur. Réessayez.');
+        return;
+      }
+      riderData = riderResult.data as RiderProfile | null;
     }
+
+    let deliveryRows: Delivery[] = [];
     if (data) {
       const column = data.role === 'rider' ? 'rider_id' : 'customer_id';
-      const { data: rows } = await supabase.from('deliveries')
+      const deliveryResult = await supabase.from('deliveries')
         .select('id,public_reference,pickup_label,dropoff_label,quoted_fare_xof,status,created_at')
         .eq(column, id).order('created_at', { ascending: false }).limit(20);
-      setDeliveries((rows ?? []) as Delivery[]);
+      if (deliveryResult.error) {
+        setError('Impossible de charger vos livraisons. Réessayez.');
+        return;
+      }
+      deliveryRows = (deliveryResult.data ?? []) as Delivery[];
     }
+
+    setProfile(data as Profile | null);
+    setRider(riderData);
+    setDeliveries(deliveryRows);
   }, []);
 
   useEffect(() => {
