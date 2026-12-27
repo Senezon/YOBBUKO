@@ -408,15 +408,23 @@ export default function App() {
       return;
     }
     setBusy(true); setError(''); setQuote(null);
-    const { data, error: quoteError } = await supabase.rpc('quote_delivery', {
-      p_pickup_lat: pickupPoint.latitude,
-      p_pickup_lng: pickupPoint.longitude,
-      p_dropoff_lat: dropoffPoint.latitude,
-      p_dropoff_lng: dropoffPoint.longitude,
-    });
-    setBusy(false);
-    if (quoteError) { setError(quoteError.message); return; }
-    setQuote(data as {quote_id:string;fare_xof:number;distance_meters:number;expires_at:string});
+    try {
+      const { data, error: quoteError } = await supabase.rpc('quote_delivery', {
+        p_pickup_lat: pickupPoint.latitude,
+        p_pickup_lng: pickupPoint.longitude,
+        p_dropoff_lat: dropoffPoint.latitude,
+        p_dropoff_lng: dropoffPoint.longitude,
+      });
+      if (quoteError) { setError(quoteError.message); return; }
+      if (!data || typeof data.quote_id !== 'string' || !Number.isFinite(data.fare_xof) ||
+          !Number.isFinite(data.distance_meters) || typeof data.expires_at !== 'string') {
+        setError('Réponse tarifaire invalide. Vérifiez les points sélectionnés puis réessayez.');
+        return;
+      }
+      setQuote(data as {quote_id:string;fare_xof:number;distance_meters:number;expires_at:string});
+    } catch (_error) {
+      setError('Impossible de calculer le tarif. Vérifiez votre connexion et réessayez.');
+    } finally { setBusy(false); }
   };
 
   const placeDelivery = async () => {
@@ -487,30 +495,36 @@ export default function App() {
   const signOut = async () => {
     if (!supabase) return;
     setBusy(true);
-    const { error: signOutError } = await supabase.auth.signOut();
-    setBusy(false);
-    if (signOutError) setError(signOutError.message);
-    else { setOtpSent(false); setOtp(''); setTab('home'); }
+    try {
+      const { error: signOutError } = await supabase.auth.signOut();
+      if (signOutError) setError(signOutError.message);
+      else { setOtpSent(false); setOtp(''); setTab('home'); }
+    } catch (_error) {
+      setError('Déconnexion impossible pour le moment. Vérifiez votre connexion et réessayez.');
+    } finally { setBusy(false); }
   };
 
   const riderDeliveryAction = async (deliveryId: string, action: 'accept' | 'reject' | 'pickup' | 'dropoff') => {
     if (!supabase) return;
     setBusy(true); setError('');
-    let result: any;
-    if (action === 'accept') result = await supabase.rpc('accept_delivery', { p_delivery_id: deliveryId });
-    if (action === 'reject') result = await supabase.rpc('reject_delivery_offer', { p_delivery_id: deliveryId });
-    if (action === 'pickup') result = await supabase.rpc('confirm_delivery_pickup', { p_delivery_id: deliveryId });
-    if (action === 'dropoff') result = await supabase.rpc('confirm_delivery_dropoff', {
-      p_delivery_id: deliveryId, p_pin: pinInputs[deliveryId] ?? '',
-    });
-    setBusy(false);
-    if (result?.error) { setError(result.error.message); return; }
-    if (action === 'dropoff' && result?.data?.ok !== true) {
-      setError(result?.data?.code === 'PIN_INCORRECT' ? 'Code incorrect. Vérifiez le code communiqué par le destinataire.' : 'La confirmation de livraison a échoué : ' + (result?.data?.code ?? 'erreur inconnue'));
-      return;
-    }
-    setPinInputs(current => ({ ...current, [deliveryId]: '' }));
-    await refresh();
+    try {
+      let result: any;
+      if (action === 'accept') result = await supabase.rpc('accept_delivery', { p_delivery_id: deliveryId });
+      if (action === 'reject') result = await supabase.rpc('reject_delivery_offer', { p_delivery_id: deliveryId });
+      if (action === 'pickup') result = await supabase.rpc('confirm_delivery_pickup', { p_delivery_id: deliveryId });
+      if (action === 'dropoff') result = await supabase.rpc('confirm_delivery_dropoff', {
+        p_delivery_id: deliveryId, p_pin: pinInputs[deliveryId] ?? '',
+      });
+      if (result?.error) { setError(result.error.message); return; }
+      if (action === 'dropoff' && result?.data?.ok !== true) {
+        setError(result?.data?.code === 'PIN_INCORRECT' ? 'Code incorrect. Vérifiez le code communiqué par le destinataire.' : 'La confirmation de livraison a échoué : ' + (result?.data?.code ?? 'erreur inconnue'));
+        return;
+      }
+      setPinInputs(current => ({ ...current, [deliveryId]: '' }));
+      await refresh();
+    } catch (_error) {
+      setError('Action non confirmée. Actualisez la livraison pour vérifier son statut avant de réessayer.');
+    } finally { setBusy(false); }
   };
 
   const title = useMemo(() => {
