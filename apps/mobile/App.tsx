@@ -336,17 +336,17 @@ export default function App() {
       return;
     }
     setBusy(true); setError('');
-    const { error: authError } = await supabase.auth.signInWithOtp({
-      phone,
-      options: { shouldCreateUser: true, data: { full_name: fullName.trim() } },
-    });
-    setBusy(false);
-    if (authError) {
-      setError(authError.message);
-      return;
-    }
-    setPhoneInput(phone);
-    setOtpSent(true);
+    try {
+      const { error: authError } = await supabase.auth.signInWithOtp({
+        phone,
+        options: { shouldCreateUser: true, data: { full_name: fullName.trim() } },
+      });
+      if (authError) { setError(authError.message); return; }
+      setPhoneInput(phone);
+      setOtpSent(true);
+    } catch (_error) {
+      setError('Impossible d’envoyer le code SMS. Vérifiez votre connexion puis réessayez.');
+    } finally { setBusy(false); }
   };
 
   const verifyOtp = async () => {
@@ -357,11 +357,14 @@ export default function App() {
       return;
     }
     setBusy(true); setError('');
-    const { error: verifyError } = await supabase.auth.verifyOtp({
-      phone, token: otp.trim(), type: 'sms',
-    });
-    setBusy(false);
-    if (verifyError) setError(verifyError.message);
+    try {
+      const { error: verifyError } = await supabase.auth.verifyOtp({
+        phone, token: otp.trim(), type: 'sms',
+      });
+      if (verifyError) setError(verifyError.message);
+    } catch (_error) {
+      setError('Vérification impossible pour le moment. Vérifiez votre connexion et réessayez.');
+    } finally { setBusy(false); }
   };
 
   const refresh = async () => {
@@ -371,22 +374,28 @@ export default function App() {
   const applyAsRider = async () => {
     if (!supabase) return;
     setBusy(true); setError('');
-    const { error: applyError } = await supabase.rpc('apply_as_rider', { p_vehicle_type: vehicle });
-    setBusy(false);
-    if (applyError) { setError(applyError.message); return; }
-    await refresh();
-    Alert.alert('Candidature envoyée', 'Votre compte livreur attend la validation de YOBBUKO.');
+    try {
+      const { error: applyError } = await supabase.rpc('apply_as_rider', { p_vehicle_type: vehicle });
+      if (applyError) { setError(applyError.message); return; }
+      await refresh();
+      Alert.alert('Candidature envoyée', 'Votre compte livreur attend la validation de YOBBUKO.');
+    } catch (_error) {
+      setError('Impossible de transmettre la candidature. Actualisez votre compte avant de réessayer.');
+    } finally { setBusy(false); }
   };
 
   const toggleAvailability = async () => {
     if (!supabase || !rider) return;
     setBusy(true); setError('');
-    const { error: availabilityError } = await supabase.rpc('set_rider_availability', {
-      p_available: !rider.is_available,
-    });
-    setBusy(false);
-    if (availabilityError) { setError(availabilityError.message); return; }
-    await refresh();
+    try {
+      const { error: availabilityError } = await supabase.rpc('set_rider_availability', {
+        p_available: !rider.is_available,
+      });
+      if (availabilityError) { setError(availabilityError.message); return; }
+      await refresh();
+    } catch (_error) {
+      setError('Impossible de modifier votre disponibilité. Actualisez votre statut avant de réessayer.');
+    } finally { setBusy(false); }
   };
 
   const requestQuote = async () => {
