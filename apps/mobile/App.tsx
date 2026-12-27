@@ -281,18 +281,32 @@ export default function App() {
     }
     const client = supabase;
     let active = true;
+    let requestInFlight = false;
     const loadTracking = async () => {
-      const { data, error: trackingError } = await client.rpc('get_delivery_tracking', {
-        p_delivery_id: trackingId,
-      });
-      if (!active) return;
-      if (trackingError) {
-        setError('Le suivi de cette livraison est momentanément indisponible.');
-        return;
+      // Avoid overlapping polling requests when the network or RPC is slow.
+      if (!active || requestInFlight) return;
+      requestInFlight = true;
+      try {
+        const { data, error: trackingError } = await client.rpc('get_delivery_tracking', {
+          p_delivery_id: trackingId,
+        });
+        if (!active) return;
+        if (trackingError || !data || typeof data !== 'object') {
+          setError('Le suivi de cette livraison est momentanément indisponible.');
+          return;
+        }
+        const result = data as DeliveryTracking;
+        if (!result.delivery_id || !result.status) {
+          setError('Les informations de suivi reçues sont incomplètes. Réessayez.');
+          return;
+        }
+        setTracking(result);
+        if (!['assigned', 'accepted', 'picked_up'].includes(result.status)) setTrackingId(null);
+      } catch {
+        if (active) setError('Connexion interrompue pendant le chargement du suivi. Réessayez.');
+      } finally {
+        requestInFlight = false;
       }
-      const result = data as DeliveryTracking;
-      setTracking(result);
-      if (!['assigned', 'accepted', 'picked_up'].includes(result.status)) setTrackingId(null);
     };
     void loadTracking();
     const interval = setInterval(() => void loadTracking(), 15000);
