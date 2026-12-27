@@ -258,10 +258,10 @@ export default function App() {
           distanceInterval: 100,
         }, position => {
           if (!active || !supabase) return;
-          void supabase.rpc('update_rider_location', {
+          void Promise.resolve(supabase.rpc('update_rider_location', {
             p_lat: position.coords.latitude,
             p_lng: position.coords.longitude,
-          }).then(({ error: locationError }) => {
+          })).then(({ error: locationError }) => {
             if (active && locationError) setError('Mise à jour de position impossible. Vérifiez votre connexion.');
           }).catch(() => {
             if (active) setError('Connexion perdue pendant la mise à jour de votre position.');
