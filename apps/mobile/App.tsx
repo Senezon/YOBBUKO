@@ -563,7 +563,7 @@ export default function App() {
                 title="Position du livreur" description="Dernière position reçue" pinColor="#E09A32"/>}
             </MapView> : <Text style={styles.body}>Les coordonnées de cette livraison ne sont pas disponibles.</Text>}
             <Text style={styles.body}>{tracking.rider_location_updated_at
-              ? 'Dernière position reçue : ' + new Date(tracking.rider_location_updated_at).toLocaleTimeString('fr-FR')
+              ? 'Dernière position reçue : ' + new Date(tracking.rider_location_updated_at).toLocaleTimeString('fr-FR',{timeZone:'Africa/Dakar'})
               : 'La position du livreur sera affichée dès qu’elle sera disponible.'}</Text>
             <Text style={styles.muted}>Le suivi s’actualise automatiquement toutes les 15 secondes pendant que cet écran est ouvert.</Text>
           </View>}
