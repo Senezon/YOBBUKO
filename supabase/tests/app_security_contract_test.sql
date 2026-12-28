@@ -6,7 +6,7 @@
 -- remediate the known extension-owned public.spatial_ref_sys/PostGIS findings.
 
 begin;
-select plan(10);
+select plan(12);
 
 select ok(
   (select count(*) = 16
@@ -136,6 +136,18 @@ select ok(
   and not has_function_privilege('authenticated', 'public.yobbuko_notification_scheduler_ready()', 'EXECUTE')
   and has_function_privilege('service_role', 'public.yobbuko_notification_scheduler_ready()', 'EXECUTE'),
   'PIN storage, SMS queue operations, rate limiting, worker authentication and scheduler readiness are service-role-only'
+);
+
+select ok(
+  position('extensions.gen_random_bytes(' in pg_get_functiondef('public.generate_delivery_reference()'::regprocedure)) > 0,
+  'delivery reference generation explicitly resolves pgcrypto in the extensions schema'
+);
+
+select ok(
+  position('extensions.crypt(' in pg_get_functiondef('public.set_delivery_pin(uuid,text)'::regprocedure)) > 0
+  and position('extensions.gen_salt(' in pg_get_functiondef('public.set_delivery_pin(uuid,text)'::regprocedure)) > 0
+  and position('extensions.crypt(' in pg_get_functiondef('public.confirm_delivery_dropoff(uuid,text)'::regprocedure)) > 0,
+  'delivery PIN hashing and verification explicitly resolve pgcrypto in the extensions schema'
 );
 
 select * from finish();
