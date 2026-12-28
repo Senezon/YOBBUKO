@@ -231,8 +231,13 @@ export default function App() {
       return;
     }
     let active = true;
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(({ data, error: sessionError }) => {
       if (!active) return;
+      if (sessionError) {
+        setError('Impossible de vérifier votre session. Vérifiez votre connexion puis réessayez.');
+        setBooting(false);
+        return;
+      }
       setSession(data.session);
       if (data.session?.user) void loadProfile(data.session.user.id);
       setBooting(false);
