@@ -2,7 +2,7 @@
 
 **Last verified:** 2026-12-28  
 **Repository:** `ffaraday2003/YOBBUKO`  
-**Latest reviewed main commit:** `876331c0d0d336e043ba2bec666ad00a2ffff0c0`
+**Latest reviewed main commit:** `78784ff6dceb472933fff655d45caabf73260c91`
 
 ## Verified working
 
@@ -11,7 +11,7 @@
 - The mobile handover flow now requires the complete six-digit PIN before enabling delivery confirmation.
 - Customer OTP signup errors now explain when Supabase has disabled new OTP signups.
 - GitHub Operations checks passed on the latest migration-filename correction commit.
-- The latest Mobile checks run has passed dependency audit, TypeScript, Android export, iOS export, and Expo compatibility; Expo Doctor was still running at the time of this note.
+- The latest Mobile checks run completed successfully, including dependency audit, TypeScript, Android export, iOS export, Expo compatibility, and Expo Doctor.
 - Supabase live database security contract: 12 of 12 read-only assertions passed, including RLS on all 16 application tables, guarded cash collection inserts, customer/rider RPC grants, service-role-only internal functions, and pgcrypto-qualified PIN/reference functions.
 - All seven deployed YOBBUKO Edge Functions are ACTIVE at the expected versions: admin-operations 15, dispatch-delivery 8, issue-delivery-pin 9, platform-readiness 17, yobbuko-delivery-notification 5, yobbuko-notification-worker 13, yobbuko-send-sms 10.
 - Dispatch-offer expiry and notification-worker cron jobs are active and scheduled every minute.
