@@ -139,7 +139,7 @@ select ok(
 );
 
 select ok(
-  position('extensions.gen_random_bytes(' in pg_get_functiondef('public.generate_delivery_reference()'::regprocedure)) > 0,
+  position('extensions.gen_random_bytes(8)' in pg_get_functiondef('public.generate_delivery_reference()'::regprocedure)) > 0,
   'delivery reference generation explicitly resolves pgcrypto in the extensions schema'
 );
 
