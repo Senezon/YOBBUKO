@@ -45,12 +45,17 @@ Deno.serve(async (req: Request) => {
 
   const zoneIds = (zones.data ?? []).map((zone) => zone.id);
   let fareCount = 0;
+  let zonesWithActiveFares = 0;
   if (zoneIds.length) {
-    const { count, error } = await admin.from("fare_rules").select("id", { count: "exact", head: true })
+    const { data: activeFareRules, count, error } = await admin.from("fare_rules")
+      .select("zone_id", { count: "exact" })
       .eq("is_active", true).in("zone_id", zoneIds).lte("effective_from", nowIso)
       .or("effective_until.is.null,effective_until.gt." + nowIso);
     if (error) return respond({ error: "Fare-rule readiness data unavailable" }, 500);
-    fareCount = count ?? 0;
+    fareCount = count ?? activeFareRules?.length ?? 0;
+    // Readiness is per zone, not based on the total number of active rules.
+    // Multiple active rules in one zone must not hide a zone with no usable fare.
+    zonesWithActiveFares = new Set((activeFareRules ?? []).map((rule) => rule.zone_id)).size;
   }
 
   const { data: candidateRiders, error: riderError } = await admin.from("rider_profiles")
@@ -102,13 +107,13 @@ Deno.serve(async (req: Request) => {
     pending_deliveries: pending.count ?? 0,
     checks: {
       service_zone_configured: zoneCount > 0,
-      fare_rules_configured: zoneCount > 0 && fareCount === zoneCount,
+      fare_rules_configured: zoneCount > 0 && zonesWithActiveFares === zoneCount,
       rider_onboarding_started: applicationCount > 0,
       rider_available_for_dispatch: availableRiderCount > 0,
       orange_sms_configured: smsConfigured,
       notification_worker_configured: notificationWorkerConfigured,
       notification_scheduler_configured: notificationSchedulerConfigured,
-      pilot_ready: zoneCount > 0 && fareCount === zoneCount && approvedRiderCount > 0 &&
+      pilot_ready: zoneCount > 0 && zonesWithActiveFares === zoneCount && approvedRiderCount > 0 &&
         availableRiderCount > 0 && smsConfigured && notificationWorkerConfigured &&
         notificationSchedulerConfigured,
     },
