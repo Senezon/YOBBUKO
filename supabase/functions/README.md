@@ -21,10 +21,15 @@ Configure secrets in the Supabase Edge Function secrets manager. Never commit va
 - `SUPABASE_SERVICE_ROLE_KEY` (server-side only)
 - `ORANGE_CLIENT_ID`
 - `ORANGE_CLIENT_SECRET`
-- `ORANGE_SMS_SENDER_ADDRESS`
-- `ORANGE_SMS_SENDER_NAME`
 - `SEND_SMS_HOOK_SECRET` (must match the Auth Send SMS Hook configuration)
 - `YOBBUKO_NOTIFICATION_SCHEDULER_ENABLED` (explicit scheduler feature flag)
+
+
+## Optional Orange Senegal settings
+
+- `ORANGE_SMS_SENDER_ADDRESS` defaults to Orange's documented Senegal country sender number, `tel:+2210000`. Set an override only if Orange confirms a different sender address for this subscription.
+- `ORANGE_SMS_SENDER_NAME` is optional. Set it only after Orange has approved/whitelisted the sender name (maximum 11 alphanumeric characters or spaces).
+- Before activation, the SMS Senegal API subscription must be approved by Orange's local team and the account must have an active SMS bundle.
 
 ## Security notes
 
