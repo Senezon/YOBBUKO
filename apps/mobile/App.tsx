@@ -819,7 +819,7 @@ export default function App() {
             <View style={styles.quoteCard}>
               <Text style={styles.eyebrow}>DEVIS FOURNI PAR YOBBUKO</Text>
               <Text style={styles.quoteAmount}>{money(quote.fare_xof)}</Text>
-              <Text style={styles.body}>Distance estimée : {(quote.distance_meters / 1000).toFixed(1)} km • Valable 10 minutes</Text>
+              <Text style={styles.body}>Distance estimée : {(quote.distance_meters / 1000).toFixed(1)} km • Devis valable jusqu’à expiration</Text>
               <Text style={styles.body}>Paiement en espèces auprès du livreur, après confirmation du code de réception.</Text>
               <Button label={busy ? 'Enregistrement…' : 'Confirmer la demande'} onPress={placeDelivery} disabled={busy} />
               <Button label="Recalculer le tarif" onPress={requestQuote} disabled={busy} secondary />
