@@ -12,7 +12,8 @@
 - Customer OTP signup errors now explain when Supabase has disabled new OTP signups.
 - GitHub Operations checks passed on the latest migration-filename correction commit.
 - The latest Mobile checks run completed successfully, including dependency audit, TypeScript, Android export, iOS export, Expo compatibility, and Expo Doctor.
-- Supabase live database security contract: 12 of 12 read-only assertions passed, including RLS on all 16 application tables, guarded cash collection inserts, customer/rider RPC grants, service-role-only internal functions, and pgcrypto-qualified PIN/reference functions.
+- Added regression assertions for internal SMS/worker table grants and cash-collection indexes. All 14 equivalent read-only SQL assertions passed against the live database; pgTAP itself is not installed in production, so the test file was not executed there.
+- Supabase live database security contract: 14 of 14 read-only SQL assertions passed, including RLS on all 16 application tables, guarded cash collection inserts, customer/rider RPC grants, service-role-only internal functions, and pgcrypto-qualified PIN/reference functions.
 - All seven deployed YOBBUKO Edge Functions are ACTIVE at the expected versions: admin-operations 15, dispatch-delivery 8, issue-delivery-pin 9, platform-readiness 17, yobbuko-delivery-notification 5, yobbuko-notification-worker 13, yobbuko-send-sms 10.
 - Dispatch-offer expiry and notification-worker cron jobs are active and scheduled every minute.
 - No Twilio references remain in the repository.
