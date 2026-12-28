@@ -56,8 +56,20 @@ Before the first cloud build, link this Expo project to an Expo account with `ea
 The cloud build also needs the YOBBUKO Supabase URL and publishable key as EAS environment variables. Do not add Orange credentials, service-role keys, or other secrets to `EXPO_PUBLIC_*` variables.
 
 ## Checks
-Run `npm ci`, `npm run typecheck`, `npx expo install --check`, and `npx expo-doctor` from this directory. CI also audits dependencies and exports Android and iOS bundles.
 
+The GitHub Actions mobile workflow uses Node.js 22.13.0 and performs a clean `npm ci`, high-severity dependency audit, TypeScript check, Android and iOS Expo bundle exports, Expo dependency compatibility check, and Expo Doctor diagnostics. Run the same checks locally from this directory:
+
+```sh
+npm ci --no-audit --no-fund
+npm audit --audit-level=high
+npm run typecheck
+npx expo export --platform android
+npx expo export --platform ios
+npx expo install --check
+npx expo-doctor
+```
+
+The `expo-asset` package is a direct dependency because Expo's Metro export requires it; keep it in `package.json` and the lockfile.
 
 ## Paiement espèces — MVP
 
