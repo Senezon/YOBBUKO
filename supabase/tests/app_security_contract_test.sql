@@ -7,7 +7,7 @@
 -- remediate the known extension-owned public.spatial_ref_sys/PostGIS findings.
 
 begin;
-select plan(15);
+select plan(16);
 
 select ok(
   (select count(*) = 16
@@ -187,6 +187,12 @@ select ok(
   and not has_function_privilege('anon', 'public.admin_customer_directory()', 'EXECUTE')
   and not (select prosecdef from pg_catalog.pg_proc where oid = 'public.admin_customer_directory()'::regprocedure),
   'customer directory summary is authenticated-only and runs with caller privileges'
+);
+
+select ok(
+  position('auth.uid()' in pg_get_functiondef('public.admin_customer_directory()'::regprocedure)) > 0
+  and position('admin_profile.role = ''admin''' in pg_get_functiondef('public.admin_customer_directory()'::regprocedure)) > 0,
+  'customer directory summary explicitly verifies the authenticated administrator role'
 );
 
 select * from finish();
