@@ -32,3 +32,8 @@ The authenticated administrator can manage Dakar launch configuration from **Zon
 All configuration writes pass through the `admin-operations` Edge Function. It verifies the user's access token and the `admin` profile role before using the service role. Changes are written to `admin_audit_log`. The service-role key must never be placed in browser or mobile environment variables.
 
 The database also has admin-only SELECT policies for inactive zones and fare rules. Service-role table grants are restricted to the server-side configuration and audit operations.
+
+
+## Rapprochement des espèces
+
+La page **Espèces** affiche les encaissements enregistrés par les livreurs après confirmation OTP du destinataire. L'administrateur confirme une remise après comptage physique. La confirmation est idempotente et journalisée dans le journal d'audit.
