@@ -10,7 +10,7 @@
 - The operations console includes admin OTP access, delivery and rider management, dispatch, service-zone/fare configuration, cash reconciliation, and a read-only ledger.
 - The mobile handover flow now requires the complete six-digit PIN before enabling delivery confirmation.
 - Customer OTP signup errors now explain when Supabase has disabled new OTP signups.
-- GitHub Operations checks passed on the latest migration-filename correction commit.
+- GitHub Operations checks passed on the latest main-branch documentation/test prerequisite commit (`7b7859a`): dependency audit, TypeScript/Vite production build, all Edge Function type checks, and polygon parser tests completed successfully.
 - The latest Mobile checks run completed successfully, including dependency audit, TypeScript, Android export, iOS export, Expo compatibility, and Expo Doctor.
 - Added regression assertions for internal SMS/worker table grants and cash-collection indexes. All 14 equivalent read-only SQL assertions passed against the live database; pgTAP itself is not installed in production, so the test file was not executed there.
 - Supabase live database security contract: 14 of 14 read-only SQL assertions passed, including RLS on all 16 application tables, guarded cash collection inserts, customer/rider RPC grants, service-role-only internal functions, and pgcrypto-qualified PIN/reference functions.
@@ -44,7 +44,7 @@ A direct Vercel API deployment request returned HTTP 402 `api-deployments-free-p
 
 ### Database migration source history
 
-The live Supabase migration history contains 82 versions, while the repository contains 14 timestamped migrations matching that history; 68 historical live migration SQL files are not present. The three recent filename mismatches were corrected. See [Migration History Reconciliation](MIGRATION_HISTORY_RECONCILIATION.md). Do not run `supabase db push` against production until the migration chain is recovered or reconstructed and validated on a disposable project.
+The live Supabase migration history contains 83 versions, while the repository contains 15 timestamped migrations matching that history; 68 historical live migration SQL files are not present. The three recent filename mismatches were corrected. See [Migration History Reconciliation](MIGRATION_HISTORY_RECONCILIATION.md). Do not run `supabase db push` against production until the migration chain is recovered or reconstructed and validated on a disposable project.
 
 ### Native app publishing
 
@@ -62,4 +62,4 @@ The production database is intentionally empty. A real pilot still needs a provi
 
 ## Release decision
 
-YOBBUKO is materially prepared at the code/backend level but is **not production-launch ready** until the PostGIS security issue, customer OTP signup configuration, Orange activation, live operations data, and Vercel production deployment are resolved. Native store publishing is a separate release milestone.
+YOBBUKO is materially prepared at the code/backend level but is **not production-launch ready** until the PostGIS security issue, customer OTP signup configuration, Orange activation, live operations data, and pilot onboarding/configuration are resolved. The Vercel production deployment is now verified and is no longer a launch blocker. Native store publishing is a separate release milestone.
