@@ -2,7 +2,7 @@
 
 **Last verified:** 2026-12-28  
 **Repository:** `ffaraday2003/YOBBUKO`  
-**Latest reviewed application-code commit:** `78784ff6dceb472933fff655d45caabf73260c91`
+**Latest reviewed application-code commit:** `876331c0d0d336e043ba2bec666ad00a2ffff0c0`
 
 ## Verified working
 
@@ -36,11 +36,10 @@ The Orange integration is deployed and prepared. The worker confirms that the de
 
 Both Vercel projects have been aligned to Node 22, root directory `apps/operations`, `npm ci --no-audit --no-fund`, `npm run build`, and output directory `dist`. Their environment variables contain the public Supabase URL and publishable key only.
 
-Production is still on older main commits:
-- `yobbuko-operations-console`: `f189a7c`
-- `yobbuko-operations`: `4e2a6f5`
+- **`yobbuko-operations` is now deployed to production** at [yobbuko-operations.vercel.app](https://yobbuko-operations.vercel.app), deployment `dpl_B2xTKoDKVgX6wqBjvFKY2BZfnUen`, built from main commit `38f75fb`. This deployment includes the latest application-code commit `876331c`. Build logs confirm `npm ci`, `tsc -b && vite build`, and successful transformation of 1,620 modules. No runtime errors were found in the last 24 hours.
+- **`yobbuko-operations-console` remains on older production commit `f189a7c`**. Its latest ready preview is from a non-main branch and was not promoted. The primary production URL above is the updated console.
 
-The latest main deployment request was rejected by Vercel with HTTP 402 `api-deployments-free-per-day` and a 24-hour retry window. No plan upgrade or payment was made. The latest ready preview deployments are from non-main branches and were not promoted.
+A direct Vercel API deployment request returned HTTP 402 `api-deployments-free-per-day` on the Hobby plan, but the GitHub integration subsequently completed the production deployment above. No plan upgrade or payment was made. The remaining duplicate console project is still stale; do not promote a non-main preview.
 
 ### Database migration source history
 
