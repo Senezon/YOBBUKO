@@ -6,18 +6,18 @@
 -- remediate the known extension-owned public.spatial_ref_sys/PostGIS findings.
 
 begin;
-select plan(9);
+select plan(10);
 
 select ok(
-  (select count(*) = 15
+  (select count(*) = 16
    from pg_catalog.pg_tables
    where schemaname = 'public'
      and tablename <> 'spatial_ref_sys'),
-  'the expected 15 YOBBUKO application tables exist'
+  'the expected 16 YOBBUKO application tables exist'
 );
 
 select ok(
-  (select count(*) = 15
+  (select count(*) = 16
    from pg_catalog.pg_tables t
    join pg_catalog.pg_class c on c.relname = t.tablename
    join pg_catalog.pg_namespace n on n.oid = c.relnamespace and n.nspname = t.schemaname
@@ -37,12 +37,38 @@ select ok(
         has_table_privilege('anon', format('%I.%I', t.schemaname, t.tablename), 'INSERT')
         or has_table_privilege('anon', format('%I.%I', t.schemaname, t.tablename), 'UPDATE')
         or has_table_privilege('anon', format('%I.%I', t.schemaname, t.tablename), 'DELETE')
-        or has_table_privilege('authenticated', format('%I.%I', t.schemaname, t.tablename), 'INSERT')
-        or has_table_privilege('authenticated', format('%I.%I', t.schemaname, t.tablename), 'UPDATE')
-        or has_table_privilege('authenticated', format('%I.%I', t.schemaname, t.tablename), 'DELETE')
+        or (
+          t.tablename <> 'cash_collections'
+          and (
+            has_table_privilege('authenticated', format('%I.%I', t.schemaname, t.tablename), 'INSERT')
+            or has_table_privilege('authenticated', format('%I.%I', t.schemaname, t.tablename), 'UPDATE')
+            or has_table_privilege('authenticated', format('%I.%I', t.schemaname, t.tablename), 'DELETE')
+          )
+        )
+        or (
+          t.tablename = 'cash_collections'
+          and (
+            has_table_privilege('authenticated', format('%I.%I', t.schemaname, t.tablename), 'UPDATE')
+            or has_table_privilege('authenticated', format('%I.%I', t.schemaname, t.tablename), 'DELETE')
+          )
+        )
       )
   ),
-  'client roles have no direct or inherited write grants on application tables'
+  'client roles have no direct write grants except the guarded cash-collection insert'
+);
+
+select ok(
+  has_table_privilege('authenticated', 'public.cash_collections', 'INSERT')
+  and exists (
+    select 1
+    from pg_catalog.pg_policies
+    where schemaname = 'public'
+      and tablename = 'cash_collections'
+      and policyname = 'assigned riders can record cash after delivery'
+      and cmd = 'INSERT'
+      and roles @> array['authenticated']::name[]
+  ),
+  'cash collection inserts are restricted by the assigned-rider delivery policy'
 );
 
 select ok(
