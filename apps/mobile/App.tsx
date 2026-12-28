@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
+  AppState,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,24 +14,34 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import * as Location from 'expo-location';
 import MapView, { Marker } from 'react-native-maps';
+import * as Location from 'expo-location';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './src/lib/supabase';
 
 type Role = 'customer' | 'rider' | 'admin';
 type Tab = 'home' | 'deliveries' | 'profile' | 'book';
 type Profile = { id: string; full_name: string; phone_e164: string; role: Role };
+type CashCollectionSummary = { status: 'pending_handover' | 'reconciled'; collected_at: string; reconciled_at: string | null };
 type Delivery = {
   id: string;
   public_reference: string;
   pickup_label: string;
   dropoff_label: string;
   quoted_fare_xof: number;
+  payment_method: string;
+  cash_collection?: CashCollectionSummary | null;
   status: string;
   created_at: string;
 };
 type RiderProfile = { is_approved: boolean; is_available: boolean; vehicle_type: string };
+type DeliveryTracking = {
+  delivery_id: string; reference: string; status: string;
+  pickup_latitude: number | null; pickup_longitude: number | null;
+  dropoff_latitude: number | null; dropoff_longitude: number | null;
+  rider_latitude: number | null; rider_longitude: number | null;
+  rider_location_updated_at: string | null;
+};
 
 const colors = {
   navy: '#142B3B',
@@ -93,6 +104,7 @@ export default function App() {
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [tab, setTab] = useState<Tab>('home');
   const [booting, setBooting] = useState(true);
+  const [appActive, setAppActive] = useState(AppState.currentState === 'active');
   const [busy, setBusy] = useState(false);
   const [phoneInput, setPhoneInput] = useState('');
   const [fullName, setFullName] = useState('');
@@ -110,8 +122,12 @@ export default function App() {
   const [pickupPoint, setPickupPoint] = useState<{latitude:number;longitude:number}|null>(null);
   const [dropoffPoint, setDropoffPoint] = useState<{latitude:number;longitude:number}|null>(null);
   const [quote, setQuote] = useState<{quote_id:string;fare_xof:number;distance_meters:number;expires_at:string}|null>(null);
+  const [trackingId, setTrackingId] = useState<string | null>(null);
+  const [tracking, setTracking] = useState<DeliveryTracking | null>(null);
   const [error, setError] = useState('');
-  const profileLoadId = useRef(0);
+  // Ignore stale profile responses when auth changes or realtime refreshes overlap.
+  const profileLoadSequence = useRef(0);
+  const previousAppActive = useRef(appActive);
 
   useEffect(() => {
     if (!quote) return;
@@ -130,58 +146,83 @@ export default function App() {
 
   const configured = Boolean(supabase);
   const userId = session?.user.id;
+  const trackingEnabled = profile?.role === 'rider' && rider?.is_approved === true && (rider.is_available || deliveries.some(item => ['assigned', 'accepted', 'picked_up'].includes(item.status)));
 
   const loadProfile = useCallback(async (id: string) => {
     if (!supabase) return;
-    const requestId = ++profileLoadId.current;
+    const requestId = ++profileLoadSequence.current;
     try {
       const { data, error: profileError } = await supabase
         .from('profiles').select('id,full_name,phone_e164,role').eq('id', id).maybeSingle();
-      if (requestId !== profileLoadId.current) return;
+      if (requestId !== profileLoadSequence.current) return;
       if (profileError) {
-        setError('Impossible de charger votre profil. Vérifiez votre connexion puis réessayez.');
+        setError('Impossible de charger votre profil. Réessayez.');
         return;
       }
-      setProfile(data as Profile | null);
-      if (!data) {
-        setRider(null);
-        setDeliveries([]);
-        return;
-      }
-
       let riderData: RiderProfile | null = null;
-      if (data.role === 'rider') {
-        const { data: loadedRider, error: riderError } = await supabase.from('rider_profiles')
+      if (data?.role === 'rider') {
+        const riderResult = await supabase.from('rider_profiles')
           .select('is_approved,is_available,vehicle_type').eq('user_id', id).maybeSingle();
-        if (requestId !== profileLoadId.current) return;
-        if (riderError) {
-          setError('Impossible de charger votre profil livreur. Vérifiez votre connexion puis réessayez.');
+        if (requestId !== profileLoadSequence.current) return;
+        if (riderResult.error) {
+          setError('Impossible de charger votre statut de livreur. Réessayez.');
           return;
         }
-        riderData = loadedRider as RiderProfile | null;
+        riderData = riderResult.data as RiderProfile | null;
       }
-      if (requestId !== profileLoadId.current) return;
-      setRider(riderData);
 
-      if (data.role === 'admin') {
-        setDeliveries([]);
-        return;
+      let deliveryRows: Delivery[] = [];
+      if (data) {
+        const column = data.role === 'rider' ? 'rider_id' : 'customer_id';
+        const deliveryResult = await supabase.from('deliveries')
+          .select('id,public_reference,pickup_label,dropoff_label,quoted_fare_xof,payment_method,status,created_at')
+          .eq(column, id).order('created_at', { ascending: false }).limit(20);
+        if (requestId !== profileLoadSequence.current) return;
+        if (deliveryResult.error) {
+          setError('Impossible de charger vos livraisons. Réessayez.');
+          return;
+        }
+        const rows = (deliveryResult.data ?? []) as Omit<Delivery, 'cash_collection'>[];
+        if (rows.length) {
+          const collectionsResult = await supabase.from('cash_collections')
+            .select('delivery_id,status,collected_at,reconciled_at')
+            .in('delivery_id', rows.map(row => row.id));
+          if (requestId !== profileLoadSequence.current) return;
+          if (collectionsResult.error) {
+            setError('Impossible de charger le statut des encaissements. Réessayez.');
+            return;
+          }
+          const collectionByDelivery = Object.fromEntries((collectionsResult.data ?? []).map(item => [item.delivery_id, {
+            status: item.status, collected_at: item.collected_at, reconciled_at: item.reconciled_at,
+          }]));
+          deliveryRows = rows.map(row => ({ ...row, cash_collection: collectionByDelivery[row.id] ?? null }));
+        } else {
+          deliveryRows = [];
+        }
       }
-      const column = data.role === 'rider' ? 'rider_id' : 'customer_id';
-      const { data: rows, error: deliveriesError } = await supabase.from('deliveries')
-        .select('id,public_reference,pickup_label,dropoff_label,quoted_fare_xof,status,created_at')
-        .eq(column, id).order('created_at', { ascending: false }).limit(20);
-      if (requestId !== profileLoadId.current) return;
-      if (deliveriesError) {
-        setError('Impossible de charger vos livraisons. Actualisez pour réessayer.');
-        return;
-      }
-      setDeliveries((rows ?? []) as Delivery[]);
-    } catch {
-      if (requestId === profileLoadId.current) {
-        setError('Une erreur réseau empêche le chargement de votre compte. Vérifiez votre connexion puis actualisez.');
+
+      if (requestId !== profileLoadSequence.current) return;
+      setProfile(data as Profile | null);
+      setRider(riderData);
+      setDeliveries(deliveryRows);
+    } catch (_error) {
+      if (requestId === profileLoadSequence.current) {
+        setError('Impossible de charger vos informations. Vérifiez votre connexion puis actualisez.');
       }
     }
+  }, []);
+
+  useEffect(() => {
+    const wasActive = previousAppActive.current;
+    previousAppActive.current = appActive;
+    if (!wasActive && appActive && userId) void loadProfile(userId);
+  }, [appActive, userId, loadProfile]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => {
+      setAppActive(state === 'active');
+    });
+    return () => subscription.remove();
   }, []);
 
   useEffect(() => {
@@ -193,15 +234,17 @@ export default function App() {
     supabase.auth.getSession().then(({ data, error: sessionError }) => {
       if (!active) return;
       if (sessionError) {
-        setError('Impossible de restaurer votre session. Vérifiez votre connexion puis réessayez.');
+        setError('Impossible de vérifier votre session. Vérifiez votre connexion puis réessayez.');
+        setBooting(false);
         return;
       }
       setSession(data.session);
       if (data.session?.user) void loadProfile(data.session.user.id);
+      setBooting(false);
     }).catch(() => {
-      if (active) setError('Impossible de restaurer votre session. Vérifiez votre connexion puis réessayez.');
-    }).finally(() => {
-      if (active) setBooting(false);
+      if (!active) return;
+      setError('Impossible de vérifier votre session. Vérifiez votre connexion puis réessayez.');
+      setBooting(false);
     });
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
@@ -209,10 +252,12 @@ export default function App() {
         setError('');
         void loadProfile(nextSession.user.id);
       } else {
-        profileLoadId.current += 1;
+        profileLoadSequence.current += 1;
         setProfile(null);
         setRider(null);
         setDeliveries([]);
+        setTrackingId(null);
+        setTracking(null);
       }
     });
     return () => {
@@ -222,64 +267,120 @@ export default function App() {
   }, [loadProfile]);
 
   useEffect(() => {
-    if (!supabase || !userId || !profile || profile.role === 'admin') return;
+    if (!supabase || !userId || !profile) return;
     const client = supabase;
-    const column = profile.role === 'rider' ? 'rider_id' : 'customer_id';
-    const channel = client
-      .channel('delivery-updates-' + profile.role + '-' + userId)
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'deliveries',
-        filter: column + '=eq.' + userId,
-      }, () => {
+    const channel = client.channel(`mobile-deliveries-${userId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'deliveries' }, () => {
+        void loadProfile(userId);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cash_collections' }, () => {
         void loadProfile(userId);
       })
       .subscribe();
-    return () => {
-      void client.removeChannel(channel);
-    };
+    return () => { void client.removeChannel(channel); };
   }, [userId, profile?.role, loadProfile]);
 
   useEffect(() => {
-    if (!supabase || profile?.role !== 'rider' || !rider?.is_approved || !rider.is_available || !userId) return;
+    if (!supabase || !userId || !trackingEnabled || !appActive) return;
+    const client = supabase;
     let active = true;
     let subscription: Location.LocationSubscription | null = null;
+    let reportedError = false;
+
     const startTracking = async () => {
-      try {
-        const permission = await Location.getForegroundPermissionsAsync();
-        if (permission.status !== 'granted') {
-          if (active) setError('La localisation est nécessaire pour rester disponible aux courses.');
-          return;
-        }
-        subscription = await Location.watchPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-          timeInterval: 60000,
-          distanceInterval: 100,
-        }, position => {
-          if (!active || !supabase) return;
-          void Promise.resolve(supabase.rpc('update_rider_location', {
-            p_lat: position.coords.latitude,
-            p_lng: position.coords.longitude,
-          })).then(({ error: locationError }) => {
-            if (active && locationError) setError('Mise à jour de position impossible. Vérifiez votre connexion.');
-          }).catch(() => {
-            if (active) setError('Connexion perdue pendant la mise à jour de votre position.');
-          });
-        });
-      } catch {
-        if (active) setError('Impossible de démarrer le suivi de position. Vérifiez les autorisations.');
+      const currentPermission = await Location.getForegroundPermissionsAsync();
+      const permission = currentPermission.status === 'granted'
+        ? currentPermission
+        : await Location.requestForegroundPermissionsAsync();
+      if (!active) return;
+      if (permission.status !== 'granted') {
+        setError('Autorisez la localisation pendant l’utilisation de YOBBUKO pour recevoir et effectuer des livraisons.');
+        return;
       }
+
+      const nextSubscription = await Location.watchPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+        timeInterval: 30000,
+        distanceInterval: 50,
+      }, position => {
+        if (!active) return;
+        void client.rpc('update_rider_location', {
+          p_lat: position.coords.latitude,
+          p_lng: position.coords.longitude,
+        }).then(({ error: locationError }) => {
+          if (active && locationError && !reportedError) {
+            reportedError = true;
+            setError('La position du livreur n’a pas pu être actualisée. Vérifiez votre connexion.');
+          }
+        });
+      });
+
+      // The permission prompt or watcher setup may finish after this effect is cleaned up.
+      if (!active) {
+        nextSubscription.remove();
+        return;
+      }
+      subscription = nextSubscription;
     };
-    void startTracking();
+
+    void startTracking().catch(() => {
+      if (active && !reportedError) {
+        reportedError = true;
+        setError('Impossible de démarrer le partage de position. Vérifiez les autorisations de localisation.');
+      }
+    });
+
     return () => {
       active = false;
       subscription?.remove();
+      subscription = null;
     };
-  }, [userId, profile?.role, rider?.is_approved, rider?.is_available]);
+  }, [userId, trackingEnabled, appActive]);
+
+  useEffect(() => {
+    if (!supabase || !trackingId || tab !== 'deliveries' || !appActive) {
+      setTracking(null);
+      return;
+    }
+    const client = supabase;
+    let active = true;
+    let requestInFlight = false;
+    const loadTracking = async () => {
+      // Avoid overlapping polling requests when the network or RPC is slow.
+      if (!active || requestInFlight) return;
+      requestInFlight = true;
+      try {
+        const { data, error: trackingError } = await client.rpc('get_delivery_tracking', {
+          p_delivery_id: trackingId,
+        });
+        if (!active) return;
+        if (trackingError || !data || typeof data !== 'object') {
+          setError('Le suivi de cette livraison est momentanément indisponible.');
+          return;
+        }
+        const result = data as DeliveryTracking;
+        if (!result.delivery_id || !result.status) {
+          setError('Les informations de suivi reçues sont incomplètes. Réessayez.');
+          return;
+        }
+        setTracking(result);
+        if (!['assigned', 'accepted', 'picked_up'].includes(result.status)) setTrackingId(null);
+      } catch {
+        if (active) setError('Connexion interrompue pendant le chargement du suivi. Réessayez.');
+      } finally {
+        requestInFlight = false;
+      }
+    };
+    void loadTracking();
+    const interval = setInterval(() => void loadTracking(), 15000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [trackingId, tab, appActive]);
 
   const sendOtp = async () => {
-    if (!supabase || busy) return;
+    if (!supabase) return;
     const phone = normalizeSenegalPhone(phoneInput);
     if (!phone) {
       setError('Entrez un numéro sénégalais valide de 9 chiffres, avec ou sans +221.');
@@ -295,22 +396,16 @@ export default function App() {
         phone,
         options: { shouldCreateUser: true, data: { full_name: fullName.trim() } },
       });
-      if (authError) {
-        setError(authError.message);
-        return;
-      }
+      if (authError) { setError(authError.message); return; }
       setPhoneInput(phone);
       setOtpSent(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Impossible d’envoyer le code SMS. Vérifiez votre connexion et réessayez.');
-    } finally {
-      setBusy(false);
-    }
+    } catch (_error) {
+      setError('Impossible d’envoyer le code SMS. Vérifiez votre connexion puis réessayez.');
+    } finally { setBusy(false); }
   };
 
-
   const verifyOtp = async () => {
-    if (!supabase || busy) return;
+    if (!supabase) return;
     const phone = normalizeSenegalPhone(phoneInput);
     if (!phone || !/^\d{6}$/.test(otp.trim())) {
       setError('Saisissez le code SMS à 6 chiffres.');
@@ -322,13 +417,10 @@ export default function App() {
         phone, token: otp.trim(), type: 'sms',
       });
       if (verifyError) setError(verifyError.message);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'La vérification a échoué. Vérifiez votre connexion et réessayez.');
-    } finally {
-      setBusy(false);
-    }
+    } catch (_error) {
+      setError('Vérification impossible pour le moment. Vérifiez votre connexion et réessayez.');
+    } finally { setBusy(false); }
   };
-
 
   const refresh = async () => {
     if (userId) await loadProfile(userId);
@@ -357,19 +449,38 @@ export default function App() {
     }
   };
 
-  const applyAsRider = async () => {
+  const recordCashCollection = async (deliveryId: string) => {
     if (!supabase || busy) return;
+    setBusy(true); setError('');
+    try {
+      const { data, error: collectionError } = await supabase.rpc('record_cash_collection', {
+        p_delivery_id: deliveryId,
+      });
+      if (collectionError) { setError(collectionError.message); return; }
+      if (data?.ok !== true) {
+        setError('L’encaissement n’a pas été confirmé. Actualisez la livraison avant de réessayer.');
+        return;
+      }
+      await refresh();
+      Alert.alert('Encaissement enregistré', 'Le montant de ' + money(Number(data.amount_xof)) + ' est en attente de remise à l’administration.');
+    } catch {
+      setError('Impossible d’enregistrer l’encaissement. Vérifiez la livraison avant de réessayer.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const applyAsRider = async () => {
+    if (!supabase) return;
     setBusy(true); setError('');
     try {
       const { error: applyError } = await supabase.rpc('apply_as_rider', { p_vehicle_type: vehicle });
       if (applyError) { setError(applyError.message); return; }
       await refresh();
       Alert.alert('Candidature envoyée', 'Votre compte livreur attend la validation de YOBBUKO.');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Impossible d’envoyer votre candidature. Réessayez.');
-    } finally {
-      setBusy(false);
-    }
+    } catch (_error) {
+      setError('Impossible de transmettre la candidature. Actualisez votre compte avant de réessayer.');
+    } finally { setBusy(false); }
   };
 
   const toggleAvailability = async () => {
@@ -403,8 +514,8 @@ export default function App() {
   };
 
   const requestQuote = async () => {
-    if (!supabase || busy || !pickupPoint || !dropoffPoint) {
-      if (!pickupPoint || !dropoffPoint) setError('Sélectionnez le point de retrait et la destination sur la carte.');
+    if (!supabase || !pickupPoint || !dropoffPoint) {
+      setError('Sélectionnez le point de retrait et la destination sur la carte.');
       return;
     }
     if (!pickupLabel.trim() || !dropoffLabel.trim()) {
@@ -420,23 +531,20 @@ export default function App() {
         p_dropoff_lng: dropoffPoint.longitude,
       });
       if (quoteError) { setError(quoteError.message); return; }
-      if (!data || typeof data.quote_id !== 'string' || typeof data.fare_xof !== 'number' ||
-          typeof data.distance_meters !== 'number' || typeof data.expires_at !== 'string') {
-        setError('Le devis reçu est invalide. Vérifiez les emplacements et réessayez.');
+      if (!data || typeof data.quote_id !== 'string' || !Number.isFinite(data.fare_xof) ||
+          !Number.isFinite(data.distance_meters) || typeof data.expires_at !== 'string') {
+        setError('Réponse tarifaire invalide. Vérifiez les points sélectionnés puis réessayez.');
         return;
       }
       setQuote(data as {quote_id:string;fare_xof:number;distance_meters:number;expires_at:string});
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Impossible de calculer le tarif. Vérifiez votre connexion et réessayez.');
-    } finally {
-      setBusy(false);
-    }
+    } catch (_error) {
+      setError('Impossible de calculer le tarif. Vérifiez votre connexion et réessayez.');
+    } finally { setBusy(false); }
   };
 
   const placeDelivery = async () => {
     if (!supabase || !quote || busy) return;
-    if (!Number.isFinite(new Date(quote.expires_at).getTime()) ||
-        new Date(quote.expires_at).getTime() <= Date.now()) {
+    if (!Number.isFinite(new Date(quote.expires_at).getTime()) || new Date(quote.expires_at).getTime() <= Date.now()) {
       setQuote(null);
       setError('Votre devis a expiré. Calculez un nouveau tarif avant de confirmer.');
       return;
@@ -447,9 +555,6 @@ export default function App() {
       return;
     }
     setBusy(true); setError('');
-    let created: {delivery_id:string;reference:string;fare_xof:number} | null = null;
-    let dispatchData: {assigned?:boolean} | null = null;
-    let dispatchFailed = false;
     try {
       const { data, error: createError } = await supabase.rpc('create_delivery_from_quote', {
         p_quote_id: quote.quote_id,
@@ -460,57 +565,63 @@ export default function App() {
         p_recipient_phone: phone,
         p_customer_note: customerNote.trim() || null,
       });
-      if (createError) {
-        setError(createError.message);
-        return;
+      if (createError) throw createError;
+      if (!data || typeof data !== 'object' ||
+          typeof data.delivery_id !== 'string' || typeof data.reference !== 'string') {
+        throw new Error('Réponse de création de livraison invalide. Actualisez vos livraisons avant de réessayer.');
       }
-      if (!data || typeof data.delivery_id !== 'string' || typeof data.reference !== 'string') {
-        setError('La réponse de création est invalide. Actualisez vos livraisons avant de réessayer.');
-        return;
-      }
-      created = data as {delivery_id:string;reference:string;fare_xof:number};
+
+      const created = data as {delivery_id:string;reference:string;fare_xof:number};
+      // The quote is consumed transactionally and reused by the backend on a retry,
+      // so a lost response cannot create a second delivery for the same quote.
+      let dispatchFailed = false;
+      let dispatchData: any = null;
       try {
-        const dispatched = await supabase.functions.invoke('dispatch-delivery', {
+        const dispatchResult = await supabase.functions.invoke('dispatch-delivery', {
           body: { delivery_id: created.delivery_id },
         });
-        dispatchData = dispatched.data as {assigned?:boolean} | null;
-        dispatchFailed = Boolean(dispatched.error);
-      } catch {
+        dispatchData = dispatchResult.data;
+        dispatchFailed = Boolean(dispatchResult.error);
+      } catch (_dispatchError) {
         dispatchFailed = true;
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Une erreur réseau est survenue. Réessayez.');
-      return;
+
+      setQuote(null);
+      setPickupPoint(null); setDropoffPoint(null);
+      setPickupLabel(''); setDropoffLabel(''); setRecipientName(''); setRecipientPhone(''); setCustomerNote('');
+      setTab('deliveries');
+      try {
+        await refresh();
+      } catch (_refreshError) {
+        setError('Livraison enregistrée. Actualisez la liste pour voir son statut.');
+      }
+
+      if (dispatchFailed) {
+        Alert.alert('Demande enregistrée', 'Votre livraison ' + created.reference + ' est enregistrée. La recherche du livreur sera relancée.');
+      } else if (dispatchData?.assigned) {
+        Alert.alert('Livraison enregistrée', 'Un livreur a été sollicité pour votre course ' + created.reference + '.');
+      } else {
+        Alert.alert('Livraison enregistrée', 'Votre course ' + created.reference + ' est en attente d’un livreur disponible.');
+      }
+    } catch (requestError) {
+      const message = requestError instanceof Error ? requestError.message : 'Erreur réseau. Vérifiez vos livraisons avant de soumettre à nouveau.';
+      setError(message);
+      try { await refresh(); } catch (_refreshError) { /* Preserve the original booking error. */ }
     } finally {
       setBusy(false);
-    }
-    if (!created) return;
-    setQuote(null);
-    setPickupPoint(null); setDropoffPoint(null);
-    setPickupLabel(''); setDropoffLabel(''); setRecipientName(''); setRecipientPhone(''); setCustomerNote('');
-    await refresh();
-    setTab('deliveries');
-    if (dispatchFailed) {
-      Alert.alert('Demande enregistrée', 'Votre livraison ' + created.reference + ' est enregistrée. La recherche du livreur sera relancée.');
-    } else if (dispatchData?.assigned) {
-      Alert.alert('Livraison enregistrée', 'Un livreur a été sollicité pour votre course ' + created.reference + '.');
-    } else {
-      Alert.alert('Livraison enregistrée', 'Votre course ' + created.reference + ' est en attente d’un livreur disponible.');
     }
   };
 
   const signOut = async () => {
-    if (!supabase || busy) return;
-    setBusy(true); setError('');
+    if (!supabase) return;
+    setBusy(true);
     try {
       const { error: signOutError } = await supabase.auth.signOut();
       if (signOutError) setError(signOutError.message);
       else { setOtpSent(false); setOtp(''); setTab('home'); }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Impossible de vous déconnecter. Réessayez.');
-    } finally {
-      setBusy(false);
-    }
+    } catch (_error) {
+      setError('Déconnexion impossible pour le moment. Vérifiez votre connexion et réessayez.');
+    } finally { setBusy(false); }
   };
 
   const riderDeliveryAction = async (deliveryId: string, action: 'accept' | 'reject' | 'pickup' | 'dropoff') => {
@@ -636,7 +747,7 @@ export default function App() {
         {tab === 'home' && profile.role === 'customer' && <>
           <View style={styles.hero}>
             <Text style={styles.heroTitle}>Un colis à envoyer ?</Text>
-            <Text style={styles.heroText}>Réservez une course et suivez chaque étape depuis votre téléphone.</Text>
+            <Text style={styles.heroText}>Choisissez les adresses, obtenez votre tarif et suivez chaque étape depuis votre téléphone.</Text>
           </View>
           <Section title="Votre activité" />
           <View style={styles.statCard}><Text style={styles.statNumber}>{deliveries.length}</Text><Text style={styles.statLabel}>Livraison(s) enregistrée(s)</Text></View>
@@ -653,10 +764,21 @@ export default function App() {
             <View style={styles.panel}>
               <Text style={styles.panelTitle}>Disponibilité</Text>
               <Text style={styles.body}>{rider.is_available ? 'Vous êtes en ligne et pouvez recevoir des offres.' : 'Vous êtes hors ligne.'}</Text>
+              <Text style={styles.muted}>Votre position est partagée uniquement pendant que vous êtes en ligne ou sur une livraison active, et seulement lorsque l’application est ouverte.</Text>
               <Button label={busy ? 'Mise à jour…' : rider.is_available ? 'Passer hors ligne' : 'Passer en ligne'} onPress={toggleAvailability} disabled={busy} />
             </View>}
-          <Section title="Mes courses" />
-          <Text style={styles.body}>Les offres et les étapes de livraison apparaîtront ici dès qu’une course vous sera attribuée.</Text>
+          <Section title="Offres de livraison" />
+          {deliveries.filter(item => item.status === 'assigned').length === 0
+            ? <View style={styles.empty}><Text style={styles.emptyTitle}>Aucune offre en attente</Text><Text style={styles.body}>Les nouvelles courses apparaîtront ici dès qu’elles vous seront attribuées.</Text></View>
+            : deliveries.filter(item => item.status === 'assigned').map(item => <View key={item.id} style={styles.deliveryCard}>
+                <View style={styles.deliveryTop}><Text style={styles.reference}>{item.public_reference}</Text><Text style={styles.fare}>{money(item.quoted_fare_xof)}</Text></View>
+                <Text style={styles.route}>{item.pickup_label}</Text><Text style={styles.routeMuted}>↓ {item.dropoff_label}</Text>
+                <View style={styles.actionRow}>
+                  <View style={styles.actionFlex}><Button label="Accepter" onPress={() => riderDeliveryAction(item.id, 'accept')} disabled={busy} /></View>
+                  <View style={styles.actionFlex}><Button label="Refuser" onPress={() => riderDeliveryAction(item.id, 'reject')} disabled={busy} secondary /></View>
+                </View>
+              </View>)}
+          <Button label="Voir toutes mes courses" onPress={() => setTab('deliveries')} secondary />
           <Button label="Actualiser" onPress={refresh} secondary />
         </>}
 
@@ -697,7 +819,8 @@ export default function App() {
             <View style={styles.quoteCard}>
               <Text style={styles.eyebrow}>DEVIS FOURNI PAR YOBBUKO</Text>
               <Text style={styles.quoteAmount}>{money(quote.fare_xof)}</Text>
-              <Text style={styles.body}>Distance estimée : {(quote.distance_meters / 1000).toFixed(1)} km • Valable jusqu’à {new Date(quote.expires_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</Text>
+              <Text style={styles.body}>Distance estimée : {(quote.distance_meters / 1000).toFixed(1)} km • Devis valable jusqu’à expiration</Text>
+              <Text style={styles.body}>Paiement en espèces auprès du livreur, après confirmation du code de réception.</Text>
               <Button label={busy ? 'Enregistrement…' : 'Confirmer la demande'} onPress={placeDelivery} disabled={busy} />
               <Button label="Recalculer le tarif" onPress={requestQuote} disabled={busy} secondary />
             </View>}
@@ -709,7 +832,40 @@ export default function App() {
               <View style={styles.deliveryTop}><Text style={styles.reference}>{item.public_reference}</Text><Text style={styles.fare}>{money(item.quoted_fare_xof)}</Text></View>
               <Text style={styles.route}>{item.pickup_label}</Text><Text style={styles.routeMuted}>↓ {item.dropoff_label}</Text>
               <Text style={styles.status}>{statusLabel[item.status] ?? item.status}</Text>
+              {profile.role === 'customer' && item.payment_method === 'cash' && <Text style={styles.muted}>Paiement en espèces au livreur après confirmation de réception.</Text>}
+              {profile.role === 'rider' && item.status === 'delivered' && item.payment_method === 'cash' && !item.cash_collection && <Button label={busy ? 'Enregistrement…' : 'Enregistrer l’encaissement espèces'} onPress={() => recordCashCollection(item.id)} disabled={busy} />}
+              {profile.role === 'rider' && item.cash_collection?.status === 'pending_handover' && <Text style={styles.muted}>Espèces encaissées — remise à l’administration en attente.</Text>}
+              {profile.role === 'rider' && item.cash_collection?.status === 'reconciled' && <Text style={styles.muted}>Remise d’espèces confirmée par l’administration.</Text>}
               {profile.role === 'customer' && item.status === 'pending' && <Button label={busy ? 'Annulation…' : 'Annuler la livraison'} onPress={() => Alert.alert('Annuler cette livraison ?', 'Cette action est possible uniquement avant l’attribution à un livreur.', [{ text: 'Garder', style: 'cancel' }, { text: 'Annuler', style: 'destructive', onPress: () => { void cancelDelivery(item.id); } }])} disabled={busy} secondary />}
+              {profile.role === 'customer' && ['assigned','accepted','picked_up'].includes(item.status) && <Button
+                label={trackingId === item.id ? 'Masquer le suivi' : 'Suivre le livreur'}
+                onPress={() => setTrackingId(current => current === item.id ? null : item.id)}
+                secondary
+              />}
+              {profile.role === 'customer' && trackingId === item.id && !tracking && <Text style={styles.muted}>Chargement du suivi de votre livraison…</Text>}
+          {profile.role === 'customer' && trackingId === item.id && tracking?.delivery_id === item.id && <View style={styles.panel}>
+            <Text style={styles.panelTitle}>Suivi de la livraison {tracking.reference}</Text>
+            {tracking.pickup_latitude !== null && tracking.pickup_longitude !== null &&
+             tracking.dropoff_latitude !== null && tracking.dropoff_longitude !== null ? <MapView
+              style={{ height: 230, width: '100%', borderRadius: 14, marginTop: 12 }}
+              initialRegion={{
+                latitude: tracking.pickup_latitude,
+                longitude: tracking.pickup_longitude,
+                latitudeDelta: 0.045,
+                longitudeDelta: 0.045,
+              }}
+              scrollEnabled zoomEnabled>
+              <Marker coordinate={{ latitude: tracking.pickup_latitude, longitude: tracking.pickup_longitude }} title="Retrait" pinColor="#12A89D"/>
+              <Marker coordinate={{ latitude: tracking.dropoff_latitude, longitude: tracking.dropoff_longitude }} title="Destination" pinColor="#142B3B"/>
+              {tracking.rider_latitude !== null && tracking.rider_longitude !== null && <Marker
+                coordinate={{ latitude: tracking.rider_latitude, longitude: tracking.rider_longitude }}
+                title="Position du livreur" description="Dernière position reçue" pinColor="#E09A32"/>}
+            </MapView> : <Text style={styles.body}>Les coordonnées de cette livraison ne sont pas disponibles.</Text>}
+            <Text style={styles.body}>{tracking.rider_location_updated_at
+              ? 'Dernière position reçue : ' + new Date(tracking.rider_location_updated_at).toLocaleTimeString('fr-FR',{timeZone:'Africa/Dakar'})
+              : 'La position du livreur sera affichée dès qu’elle sera disponible.'}</Text>
+            <Text style={styles.muted}>Le suivi s’actualise automatiquement toutes les 15 secondes pendant que cet écran est ouvert.</Text>
+          </View>}
               {profile.role === 'rider' && item.status === 'assigned' && <View style={styles.actionRow}>
                 <View style={styles.actionFlex}><Button label="Accepter" onPress={() => riderDeliveryAction(item.id, 'accept')} disabled={busy} /></View>
                 <View style={styles.actionFlex}><Button label="Refuser" onPress={() => riderDeliveryAction(item.id, 'reject')} disabled={busy} secondary /></View>
@@ -743,7 +899,7 @@ export default function App() {
 
         {!!error && <Text style={styles.error}>{error}</Text>}
         <View style={styles.bottomNav}>
-          {(['home','deliveries','profile'] as Tab[]).map(item => <Pressable key={item} onPress={() => { setTab(item); setError(''); }} style={styles.navItem}><Text style={[styles.navText, tab === item && styles.navActive]}>{item === 'home' ? 'Accueil' : item === 'deliveries' ? 'Livraisons' : 'Profil'}</Text></Pressable>)}
+          {(['home','deliveries','profile'] as Tab[]).map(item => <Pressable key={item} onPress={() => { setTab(item); if (item !== 'deliveries') setTrackingId(null); setError(''); }} style={styles.navItem}><Text style={[styles.navText, tab === item && styles.navActive]}>{item === 'home' ? 'Accueil' : item === 'deliveries' ? 'Livraisons' : 'Profil'}</Text></Pressable>)}
         </View>
         <Text style={styles.footer}>YOBBUKO • La livraison, simplement.</Text>
       </ScrollView>
@@ -792,8 +948,6 @@ const styles = StyleSheet.create({
   hero: { backgroundColor: colors.navy, padding: 22, borderRadius: 22, marginBottom: 24 },
   heroTitle: { color: colors.white, fontSize: 24, lineHeight: 30, fontWeight: '900' },
   heroText: { color: '#C4D3D8', fontSize: 13, lineHeight: 20, marginTop: 9 },
-  comingSoon: { backgroundColor: '#284454', padding: 12, borderRadius: 10, marginTop: 17 },
-  comingSoonText: { color: '#BCE8E2', fontSize: 11, lineHeight: 16 },
   sectionTitle: { color: colors.navy, fontSize: 17, fontWeight: '900', marginTop: 16, marginBottom: 12 },
   statCard: { backgroundColor: colors.white, borderRadius: 16, padding: 18, marginBottom: 8 },
   statNumber: { color: colors.navy, fontSize: 30, fontWeight: '900' },

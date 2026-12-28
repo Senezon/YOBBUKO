@@ -1,21 +1,14 @@
-const app = require('./app.json');
+const mapsApiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || process.env.GOOGLE_MAPS_API_KEY;
 
 module.exports = ({ config }) => ({
-  ...app.expo,
   ...config,
-  android: {
-    ...app.expo.android,
-    ...config.android,
-    config: {
-      ...app.expo.android?.config,
-      ...config.android?.config,
-      googleMaps: {
-        ...app.expo.android?.config?.googleMaps,
-        ...config.android?.config?.googleMaps,
-        ...(process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY
-          ? { apiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY }
-          : {}),
-      },
-    },
-  },
+  plugins: [
+    ...(config.plugins ?? []),
+    ['expo-location', {
+      locationWhenInUsePermission: 'YOBBUKO utilise votre position uniquement lorsque vous êtes en ligne ou effectuez une livraison, afin de vous attribuer des courses et d’informer le client.',
+    }],
+    ...(mapsApiKey
+      ? [['react-native-maps', { androidGoogleMapsApiKey: mapsApiKey }]]
+      : []),
+  ],
 });
