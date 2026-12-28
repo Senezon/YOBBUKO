@@ -112,6 +112,7 @@ export default function App() {
   const [otpSent, setOtpSent] = useState(false);
   const [vehicle, setVehicle] = useState('motorcycle');
   const [pinInputs, setPinInputs] = useState<Record<string, string>>({});
+  const [customerPins, setCustomerPins] = useState<Record<string, { pin: string; smsSent: boolean }>>({});
   const [pickupLabel, setPickupLabel] = useState('');
   const [dropoffLabel, setDropoffLabel] = useState('');
   const [recipientName, setRecipientName] = useState('');
@@ -465,6 +466,34 @@ export default function App() {
       Alert.alert('Encaissement enregistré', 'Le montant de ' + money(Number(data.amount_xof)) + ' est en attente de remise à l’administration.');
     } catch {
       setError('Impossible d’enregistrer l’encaissement. Vérifiez la livraison avant de réessayer.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const issueCustomerDeliveryPin = async (deliveryId: string) => {
+    if (!supabase || busy) return;
+    setBusy(true); setError('');
+    try {
+      const { data, error: pinError } = await supabase.functions.invoke('issue-delivery-pin', {
+        body: { delivery_id: deliveryId },
+      });
+      if (pinError) throw pinError;
+      if (data?.ok !== true || typeof data.delivery_pin !== 'string' || !/^\d{6}$/.test(data.delivery_pin)) {
+        throw new Error(data?.error ?? 'Le code de remise n’a pas pu être généré. Actualisez puis réessayez.');
+      }
+      setCustomerPins(current => ({
+        ...current,
+        [deliveryId]: { pin: data.delivery_pin, smsSent: data.sms_sent === true },
+      }));
+      Alert.alert(
+        'Code de remise sécurisé',
+        data.sms_sent === true
+          ? 'Le code a été envoyé par SMS. Affichez-le uniquement au moment de remettre le colis au livreur.'
+          : 'Le SMS n’est pas disponible pour le moment. Votre code est affiché dans votre livraison : communiquez-le au livreur uniquement lors de la remise du colis.',
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible de générer le code de remise. Vérifiez votre connexion puis réessayez.');
     } finally {
       setBusy(false);
     }
@@ -833,6 +862,14 @@ export default function App() {
               <Text style={styles.route}>{item.pickup_label}</Text><Text style={styles.routeMuted}>↓ {item.dropoff_label}</Text>
               <Text style={styles.status}>{statusLabel[item.status] ?? item.status}</Text>
               {profile.role === 'customer' && item.payment_method === 'cash' && <Text style={styles.muted}>Paiement en espèces au livreur après confirmation de réception.</Text>}
+              {profile.role === 'customer' && ['assigned','accepted','picked_up'].includes(item.status) && <>
+                {customerPins[item.id] ? <View style={styles.notice}>
+                  <Text style={styles.noticeTitle}>Votre code de remise : {customerPins[item.id].pin}</Text>
+                  <Text style={styles.body}>{customerPins[item.id].smsSent ? 'Code envoyé par SMS. ' : 'SMS non envoyé — utilisez ce code. '}Ne communiquez ce code au livreur qu’au moment où vous lui remettez le colis.</Text>
+                  <Button label={busy ? 'Actualisation…' : 'Actualiser mon code'} onPress={() => issueCustomerDeliveryPin(item.id)} disabled={busy} secondary />
+                </View> : <Button label={busy ? 'Génération…' : 'Afficher mon code de remise'} onPress={() => issueCustomerDeliveryPin(item.id)} disabled={busy} />}
+              </>}
+
               {profile.role === 'rider' && item.status === 'delivered' && item.payment_method === 'cash' && !item.cash_collection && <Button label={busy ? 'Enregistrement…' : 'Enregistrer l’encaissement espèces'} onPress={() => recordCashCollection(item.id)} disabled={busy} />}
               {profile.role === 'rider' && item.cash_collection?.status === 'pending_handover' && <Text style={styles.muted}>Espèces encaissées — remise à l’administration en attente.</Text>}
               {profile.role === 'rider' && item.cash_collection?.status === 'reconciled' && <Text style={styles.muted}>Remise d’espèces confirmée par l’administration.</Text>}
