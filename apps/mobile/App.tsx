@@ -479,7 +479,7 @@ export default function App() {
         body: { delivery_id: deliveryId },
       });
       if (pinError) throw pinError;
-      if (data?.ok !== true || typeof data.delivery_pin !== 'string' || !/^\\d{6}$/.test(data.delivery_pin)) {
+      if (data?.ok !== true || typeof data.delivery_pin !== 'string' || !/^\d{6}$/.test(data.delivery_pin)) {
         throw new Error(data?.error ?? 'Le code de remise n’a pas pu être généré. Actualisez puis réessayez.');
       }
       setCustomerPins(current => ({
