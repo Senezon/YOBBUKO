@@ -49,10 +49,11 @@ Deno.serve(async (req: Request) => {
   const hookSecret = Deno.env.get("SEND_SMS_HOOK_SECRET");
   const clientId = Deno.env.get("ORANGE_CLIENT_ID");
   const clientSecret = Deno.env.get("ORANGE_CLIENT_SECRET");
-  const senderAddress = Deno.env.get("ORANGE_SMS_SENDER_ADDRESS");
+  const senderAddressOverride = Deno.env.get("ORANGE_SMS_SENDER_ADDRESS")?.trim();
+  const senderAddress = senderAddressOverride || "tel:+2210000";
   const senderName = Deno.env.get("ORANGE_SMS_SENDER_NAME");
 
-  if (!hookSecret || !clientId || !clientSecret || !senderAddress) {
+  if (!hookSecret || !clientId || !clientSecret) {
     console.error("SMS hook is missing required server configuration");
     return json({ error: "SMS provider is not fully configured" }, 500);
   }
