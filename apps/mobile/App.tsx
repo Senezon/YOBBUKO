@@ -125,6 +125,21 @@ export default function App() {
   // Ignore stale profile responses when auth changes or realtime refreshes overlap.
   const profileLoadSequence = useRef(0);
 
+  useEffect(() => {
+    if (!quote) return;
+    const remainingMs = new Date(quote.expires_at).getTime() - Date.now();
+    if (!Number.isFinite(remainingMs) || remainingMs <= 0) {
+      setQuote(null);
+      setError('Votre devis a expiré. Calculez un nouveau tarif avant de confirmer.');
+      return;
+    }
+    const timeout = setTimeout(() => {
+      setQuote(null);
+      setError('Votre devis a expiré. Calculez un nouveau tarif avant de confirmer.');
+    }, remainingMs);
+    return () => clearTimeout(timeout);
+  }, [quote]);
+
   const configured = Boolean(supabase);
   const userId = session?.user.id;
   const trackingEnabled = profile?.role === 'rider' && rider?.is_approved === true && (rider.is_available || deliveries.some(item => ['assigned', 'accepted', 'picked_up'].includes(item.status)));
@@ -377,6 +392,29 @@ export default function App() {
     if (userId) await loadProfile(userId);
   };
 
+  const cancelDelivery = async (deliveryId: string) => {
+    if (!supabase || busy) return;
+    setBusy(true); setError('');
+    try {
+      const { data, error: cancelError } = await supabase.rpc('cancel_own_pending_delivery', {
+        p_delivery_id: deliveryId,
+        p_reason: 'Cancelled by customer',
+      });
+      if (cancelError) { setError(cancelError.message); return; }
+      if (data !== true) {
+        setError('Cette livraison ne peut plus être annulée. Actualisez son statut.');
+        await refresh();
+        return;
+      }
+      await refresh();
+      Alert.alert('Livraison annulée', 'Votre demande a bien été annulée.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible d’annuler la livraison. Réessayez.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const applyAsRider = async () => {
     if (!supabase) return;
     setBusy(true); setError('');
@@ -391,17 +429,33 @@ export default function App() {
   };
 
   const toggleAvailability = async () => {
-    if (!supabase || !rider) return;
+    if (!supabase || !rider || busy) return;
     setBusy(true); setError('');
     try {
+      const goingOnline = !rider.is_available;
+      if (goingOnline) {
+        const permission = await Location.requestForegroundPermissionsAsync();
+        if (permission.status !== 'granted') {
+          setError('Autorisez la localisation pendant l’utilisation de YOBBUKO pour recevoir des courses à proximité.');
+          return;
+        }
+        const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        const { error: locationError } = await supabase.rpc('update_rider_location', {
+          p_lat: position.coords.latitude,
+          p_lng: position.coords.longitude,
+        });
+        if (locationError) { setError('Impossible de partager votre position. Réessayez avant de passer en ligne.'); return; }
+      }
       const { error: availabilityError } = await supabase.rpc('set_rider_availability', {
-        p_available: !rider.is_available,
+        p_available: goingOnline,
       });
       if (availabilityError) { setError(availabilityError.message); return; }
       await refresh();
-    } catch (_error) {
-      setError('Impossible de modifier votre disponibilité. Actualisez votre statut avant de réessayer.');
-    } finally { setBusy(false); }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible de modifier votre disponibilité. Vérifiez la localisation et réessayez.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const requestQuote = async () => {
@@ -434,7 +488,12 @@ export default function App() {
   };
 
   const placeDelivery = async () => {
-    if (!supabase || !quote) return;
+    if (!supabase || !quote || busy) return;
+    if (!Number.isFinite(new Date(quote.expires_at).getTime()) || new Date(quote.expires_at).getTime() <= Date.now()) {
+      setQuote(null);
+      setError('Votre devis a expiré. Calculez un nouveau tarif avant de confirmer.');
+      return;
+    }
     const phone = recipientPhone.trim() ? normalizeSenegalPhone(recipientPhone) : null;
     if (recipientPhone.trim() && !phone) {
       setError('Le numéro du destinataire doit être un numéro sénégalais valide.');
@@ -511,7 +570,7 @@ export default function App() {
   };
 
   const riderDeliveryAction = async (deliveryId: string, action: 'accept' | 'reject' | 'pickup' | 'dropoff') => {
-    if (!supabase) return;
+    if (!supabase || busy) return;
     setBusy(true); setError('');
     try {
       let result: any;
@@ -522,15 +581,33 @@ export default function App() {
         p_delivery_id: deliveryId, p_pin: pinInputs[deliveryId] ?? '',
       });
       if (result?.error) { setError(result.error.message); return; }
+      if (action !== 'dropoff' && result?.data !== true) {
+        setError(action === 'reject'
+          ? 'Cette offre a expiré ou n’est plus disponible. La recherche d’un autre livreur a été relancée.'
+          : 'Cette action n’a pas été confirmée. Actualisez vos livraisons.');
+        await refresh();
+        return;
+      }
       if (action === 'dropoff' && result?.data?.ok !== true) {
-        setError(result?.data?.code === 'PIN_INCORRECT' ? 'Code incorrect. Vérifiez le code communiqué par le destinataire.' : 'La confirmation de livraison a échoué : ' + (result?.data?.code ?? 'erreur inconnue'));
+        if (result?.data?.code === 'PIN_INCORRECT') {
+          const remaining = result.data.attempts_remaining;
+          setError(typeof remaining === 'number'
+            ? 'Code incorrect. Il vous reste ' + remaining + ' tentative(s).'
+            : 'Code incorrect. Vérifiez le code communiqué par le destinataire.');
+        } else if (result?.data?.code === 'PIN_ATTEMPTS_EXCEEDED') {
+          setError('Nombre maximal de tentatives atteint. Demandez une nouvelle vérification à l’assistance YOBBUKO.');
+        } else {
+          setError('La confirmation de livraison a échoué : ' + (result?.data?.code ?? 'erreur inconnue'));
+        }
         return;
       }
       setPinInputs(current => ({ ...current, [deliveryId]: '' }));
       await refresh();
-    } catch (_error) {
-      setError('Action non confirmée. Actualisez la livraison pour vérifier son statut avant de réessayer.');
-    } finally { setBusy(false); }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Une erreur réseau est survenue. Réessayez.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const title = useMemo(() => {
@@ -699,6 +776,7 @@ export default function App() {
               <View style={styles.deliveryTop}><Text style={styles.reference}>{item.public_reference}</Text><Text style={styles.fare}>{money(item.quoted_fare_xof)}</Text></View>
               <Text style={styles.route}>{item.pickup_label}</Text><Text style={styles.routeMuted}>↓ {item.dropoff_label}</Text>
               <Text style={styles.status}>{statusLabel[item.status] ?? item.status}</Text>
+              {profile.role === 'customer' && item.status === 'pending' && <Button label={busy ? 'Annulation…' : 'Annuler la livraison'} onPress={() => Alert.alert('Annuler cette livraison ?', 'Cette action est possible uniquement avant l’attribution à un livreur.', [{ text: 'Garder', style: 'cancel' }, { text: 'Annuler', style: 'destructive', onPress: () => { void cancelDelivery(item.id); } }])} disabled={busy} secondary />}
               {profile.role === 'customer' && ['assigned','accepted','picked_up'].includes(item.status) && <Button
                 label={trackingId === item.id ? 'Masquer le suivi' : 'Suivre le livreur'}
                 onPress={() => setTrackingId(current => current === item.id ? null : item.id)}
