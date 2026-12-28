@@ -7,7 +7,8 @@
 ## Verified working
 
 - Customer and rider mobile application code is present in the shared Expo app.
-- The operations console includes admin OTP access, delivery and rider management, dispatch, service-zone/fare configuration, cash reconciliation, and a read-only ledger.
+- The operations console includes admin OTP access, delivery and rider management, dispatch, a read-only customer directory, service-zone/fare configuration, cash reconciliation, and a read-only ledger.
+- The customer directory was merged to `main` at `e356d31`; the post-merge Operations CI run passed dependency audit, TypeScript/Vite production build, all Edge Function type checks, and polygon parser tests.
 - The mobile handover flow now requires the complete six-digit PIN before enabling delivery confirmation.
 - Customer OTP signup errors now explain when Supabase has disabled new OTP signups.
 - GitHub Operations checks passed on the latest main-branch documentation/test prerequisite commit (`7b7859a`): dependency audit, TypeScript/Vite production build, all Edge Function type checks, and polygon parser tests completed successfully.
@@ -40,7 +41,7 @@ Both Vercel projects have been aligned to Node 22, root directory `apps/operatio
 - **`yobbuko-operations` is now deployed to production** at [yobbuko-operations.vercel.app](https://yobbuko-operations.vercel.app), deployment `dpl_B2xTKoDKVgX6wqBjvFKY2BZfnUen`, built from main commit `38f75fb`. This deployment includes the latest application-code commit `876331c`. Build logs confirm `npm ci`, `tsc -b && vite build`, and successful transformation of 1,620 modules. No runtime errors were found in the last 24 hours.
 - **`yobbuko-operations-console` remains on older production commit `f189a7c`**. Its latest ready preview is from a non-main branch and was not promoted. The primary production URL above is the updated console. The old production build log reported three npm audit findings, including one critical; the current main branch lockfile and GitHub dependency audit pass are the verified replacement baseline.
 
-A direct Vercel API deployment request returned HTTP 402 `api-deployments-free-per-day` on the Hobby plan, but the GitHub integration subsequently completed the production deployment above. No plan upgrade or payment was made. The remaining duplicate console project is still stale; do not promote a non-main preview.
+A direct Vercel API deployment request for the customer-directory commit `e356d31` returned HTTP 402 `api-deployments-free-per-day` (`more than 100` deployments; retry after 24 hours). The existing production deployment remains healthy but does not yet include the newly merged customer directory. Do not promote a non-main preview or change billing automatically. The GitHub integration has not produced a new production deployment for this commit yet. The remaining duplicate console project is still stale; do not promote a non-main preview.
 
 ### Database migration source history
 
