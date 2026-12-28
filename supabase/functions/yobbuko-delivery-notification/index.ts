@@ -22,7 +22,8 @@ async function orangeToken(clientId: string, clientSecret: string, forceRefresh 
     cachedToken = null;
     tokenExpiresAt = 0;
   }
-  if (cachedToken && Date.now() < tokenExpiresAt - 60_000) return cachedToken;
+  const existingToken = cachedToken;
+  if (existingToken && Date.now() < tokenExpiresAt - 60_000) return existingToken;
   const response = await fetch(TOKEN_URL, {
     method: "POST",
     headers: {
@@ -39,7 +40,7 @@ async function orangeToken(clientId: string, clientSecret: string, forceRefresh 
   }
   cachedToken = data.access_token;
   tokenExpiresAt = Date.now() + Math.max(60, Number(data.expires_in) || 3600) * 1000;
-  return cachedToken;
+  return data.access_token;
 }
 
 Deno.serve(async (req: Request) => {
