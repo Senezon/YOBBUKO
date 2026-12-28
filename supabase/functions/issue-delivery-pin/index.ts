@@ -144,7 +144,7 @@ Deno.serve(async (req: Request) => {
     let sms = { sent: false, reason: "customer_phone_unavailable" as string | null };
     if (profile?.phone_e164) {
       try {
-        sms = await sendPinSms(() => admin.rpc("reserve_orange_sms_slot"), profile.phone_e164, pin, delivery.public_reference);
+        sms = await sendPinSms(async () => await admin.rpc("reserve_orange_sms_slot"), profile.phone_e164, pin, delivery.public_reference);
       } catch (_smsError) {
         console.error("Delivery PIN was issued but SMS sending failed");
         sms = { sent: false, reason: "sms_provider_error" };
