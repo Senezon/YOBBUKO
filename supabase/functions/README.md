@@ -1,13 +1,13 @@
 # YOBBUKO Supabase Edge Functions
 
-These sources were synchronized from the active YOBBUKO Supabase project on 26 December 2026. Keep this directory aligned with every deployed function release.
+These sources are maintained alongside the active YOBBUKO Supabase project. Deployed versions below were verified on 28 December 2026; update this table whenever a function is deployed.
 
 | Function | Deployed version | JWT verification | Purpose |
 |---|---:|---|---|
-| `admin-operations` | 10 | Required | Admin-only rider, dispatch, service-zone and fare-rule actions |
+| `admin-operations` | 15 | Required | Admin-only rider, dispatch, service-zone and fare-rule actions |
 | `dispatch-delivery` | 8 | Required | Server-side dispatch and rider assignment |
-| `issue-delivery-pin` | 7 | Required | Delivery confirmation PIN and SMS issuance |
-| `platform-readiness` | 13 | Required | Authenticated platform configuration/readiness checks |
+| `issue-delivery-pin` | 8 | Required | Customer handover PIN issuance and optional Orange SMS, including after rider pickup |
+| `platform-readiness` | 16 | Required | Authenticated platform configuration/readiness checks |
 | `yobbuko-delivery-notification` | 4 | Required | Delivery notification processing |
 | `yobbuko-notification-worker` | 12 | Disabled; internal secret required | Scheduled notification worker |
 | `yobbuko-send-sms` | 9 | Disabled; internal hook secret required | Supabase Auth Send SMS Hook / Orange SMS gateway |
@@ -36,3 +36,8 @@ Configure secrets in the Supabase Edge Function secrets manager. Never commit va
 ### Atomic fare-rule activation
 
 The admin fare-rule status action calls `public.admin_set_fare_rule_active` as a single database transaction. The function locks the service-zone row, confirms its boundary is active, closes the previous rule and activates the selected rule atomically. A partial unique index guarantees at most one active rule per zone, including concurrent administrator requests. The function is `SECURITY INVOKER` and executable only by `service_role`; the Edge Function verifies the administrator's bearer token and profile role before calling it.
+
+
+### Customer delivery handover PIN
+
+The customer can request or refresh a six-digit handover PIN while the delivery is assigned, accepted, or picked up. The Edge Function verifies the signed-in customer owns the delivery, derives the PIN from a keyed HMAC, and calls the service-role-only `set_delivery_pin` RPC. The database stores only a bcrypt hash and expiry. Repeated requests for the same delivery are idempotent while the PIN remains valid. The customer app displays the PIN if SMS is unavailable; never expose it to the rider before handover.
