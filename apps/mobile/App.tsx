@@ -22,12 +22,15 @@ import { supabase } from './src/lib/supabase';
 type Role = 'customer' | 'rider' | 'admin';
 type Tab = 'home' | 'deliveries' | 'profile' | 'book';
 type Profile = { id: string; full_name: string; phone_e164: string; role: Role };
+type CashCollectionSummary = { status: 'pending_handover' | 'reconciled'; collected_at: string; reconciled_at: string | null };
 type Delivery = {
   id: string;
   public_reference: string;
   pickup_label: string;
   dropoff_label: string;
   quoted_fare_xof: number;
+  payment_method: string;
+  cash_collection?: CashCollectionSummary | null;
   status: string;
   created_at: string;
 };
@@ -171,14 +174,30 @@ export default function App() {
       if (data) {
         const column = data.role === 'rider' ? 'rider_id' : 'customer_id';
         const deliveryResult = await supabase.from('deliveries')
-          .select('id,public_reference,pickup_label,dropoff_label,quoted_fare_xof,status,created_at')
+          .select('id,public_reference,pickup_label,dropoff_label,quoted_fare_xof,payment_method,status,created_at')
           .eq(column, id).order('created_at', { ascending: false }).limit(20);
         if (requestId !== profileLoadSequence.current) return;
         if (deliveryResult.error) {
           setError('Impossible de charger vos livraisons. Réessayez.');
           return;
         }
-        deliveryRows = (deliveryResult.data ?? []) as Delivery[];
+        const rows = (deliveryResult.data ?? []) as Omit<Delivery, 'cash_collection'>[];
+        if (rows.length) {
+          const collectionsResult = await supabase.from('cash_collections')
+            .select('delivery_id,status,collected_at,reconciled_at')
+            .in('delivery_id', rows.map(row => row.id));
+          if (requestId !== profileLoadSequence.current) return;
+          if (collectionsResult.error) {
+            setError('Impossible de charger le statut des encaissements. Réessayez.');
+            return;
+          }
+          const collectionByDelivery = Object.fromEntries((collectionsResult.data ?? []).map(item => [item.delivery_id, {
+            status: item.status, collected_at: item.collected_at, reconciled_at: item.reconciled_at,
+          }]));
+          deliveryRows = rows.map(row => ({ ...row, cash_collection: collectionByDelivery[row.id] ?? null }));
+        } else {
+          deliveryRows = [];
+        }
       }
 
       if (requestId !== profileLoadSequence.current) return;
@@ -410,6 +429,27 @@ export default function App() {
       Alert.alert('Livraison annulée', 'Votre demande a bien été annulée.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Impossible d’annuler la livraison. Réessayez.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const recordCashCollection = async (deliveryId: string) => {
+    if (!supabase || busy) return;
+    setBusy(true); setError('');
+    try {
+      const { data, error: collectionError } = await supabase.rpc('record_cash_collection', {
+        p_delivery_id: deliveryId,
+      });
+      if (collectionError) { setError(collectionError.message); return; }
+      if (data?.ok !== true) {
+        setError('L’encaissement n’a pas été confirmé. Actualisez la livraison avant de réessayer.');
+        return;
+      }
+      await refresh();
+      Alert.alert('Encaissement enregistré', 'Le montant de ' + money(Number(data.amount_xof)) + ' est en attente de remise à l’administration.');
+    } catch {
+      setError('Impossible d’enregistrer l’encaissement. Vérifiez la livraison avant de réessayer.');
     } finally {
       setBusy(false);
     }
@@ -765,6 +805,7 @@ export default function App() {
               <Text style={styles.eyebrow}>DEVIS FOURNI PAR YOBBUKO</Text>
               <Text style={styles.quoteAmount}>{money(quote.fare_xof)}</Text>
               <Text style={styles.body}>Distance estimée : {(quote.distance_meters / 1000).toFixed(1)} km • Valable 10 minutes</Text>
+              <Text style={styles.body}>Paiement en espèces auprès du livreur, après confirmation du code de réception.</Text>
               <Button label={busy ? 'Enregistrement…' : 'Confirmer la demande'} onPress={placeDelivery} disabled={busy} />
               <Button label="Recalculer le tarif" onPress={requestQuote} disabled={busy} secondary />
             </View>}
@@ -776,6 +817,10 @@ export default function App() {
               <View style={styles.deliveryTop}><Text style={styles.reference}>{item.public_reference}</Text><Text style={styles.fare}>{money(item.quoted_fare_xof)}</Text></View>
               <Text style={styles.route}>{item.pickup_label}</Text><Text style={styles.routeMuted}>↓ {item.dropoff_label}</Text>
               <Text style={styles.status}>{statusLabel[item.status] ?? item.status}</Text>
+              {profile.role === 'customer' && item.payment_method === 'cash' && <Text style={styles.muted}>Paiement en espèces au livreur après confirmation de réception.</Text>}
+              {profile.role === 'rider' && item.status === 'delivered' && item.payment_method === 'cash' && !item.cash_collection && <Button label={busy ? 'Enregistrement…' : 'Enregistrer l’encaissement espèces'} onPress={() => recordCashCollection(item.id)} disabled={busy} />}
+              {profile.role === 'rider' && item.cash_collection?.status === 'pending_handover' && <Text style={styles.muted}>Espèces encaissées — remise à l’administration en attente.</Text>}
+              {profile.role === 'rider' && item.cash_collection?.status === 'reconciled' && <Text style={styles.muted}>Remise d’espèces confirmée par l’administration.</Text>}
               {profile.role === 'customer' && item.status === 'pending' && <Button label={busy ? 'Annulation…' : 'Annuler la livraison'} onPress={() => Alert.alert('Annuler cette livraison ?', 'Cette action est possible uniquement avant l’attribution à un livreur.', [{ text: 'Garder', style: 'cancel' }, { text: 'Annuler', style: 'destructive', onPress: () => { void cancelDelivery(item.id); } }])} disabled={busy} secondary />}
               {profile.role === 'customer' && ['assigned','accepted','picked_up'].includes(item.status) && <Button
                 label={trackingId === item.id ? 'Masquer le suivi' : 'Suivre le livreur'}
