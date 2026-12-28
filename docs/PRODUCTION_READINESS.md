@@ -49,6 +49,12 @@ The live Supabase migration history contains 82 versions, while the repository c
 
 Android/iOS JavaScript exports pass, but store publishing is not complete. The Expo EAS project ID and restricted Google Maps API key/credentials are not present in the repository configuration. Do not invent or substitute these values.
 
+## Current product limitations
+
+- Payment is currently cash-only. No card, wallet, or mobile-money gateway is connected.
+- Delivery notifications are designed around the Orange SMS queue. No separate push-notification provider is configured.
+- Rider location updates are foreground/app-active based; background location tracking has not been enabled or store-tested.
+
 ## Launch data still required
 
 The production database is intentionally empty. A real pilot still needs a provisioned administrator, verified Dakar service-zone polygon, approved fare policy, rider onboarding, and real customer/rider accounts. Historical financial-model assumptions are not live tariff settings and must not be seeded as such.
