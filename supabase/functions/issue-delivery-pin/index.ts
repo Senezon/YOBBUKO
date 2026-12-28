@@ -15,6 +15,23 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers });
 }
 
+async function generateDeliveryPin(secret: string, deliveryId: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = new Uint8Array(await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode("yobbuko-delivery-pin:v1:" + deliveryId),
+  ));
+  const value = (((signature[0] << 24) | (signature[1] << 16) | (signature[2] << 8) | signature[3]) >>> 0) % 1000000;
+  return String(value).padStart(6, "0");
+}
+
 async function getOrangeToken(clientId: string, clientSecret: string): Promise<string> {
   const response = await fetch(TOKEN_URL, {
     method: "POST",
@@ -108,11 +125,13 @@ Deno.serve(async (req: Request) => {
 
     const body = await req.json().catch(() => ({}));
     const deliveryId = body?.delivery_id;
-    const pin = body?.delivery_pin;
-    if (typeof deliveryId !== "string" || !UUID.test(deliveryId) ||
-        typeof pin !== "string" || !/^\d{6}$/.test(pin)) {
-      return json({ error: "A valid delivery_id and six-digit delivery_pin are required" }, 400);
+    if (typeof deliveryId !== "string" || !UUID.test(deliveryId)) {
+      return json({ error: "A valid delivery_id is required" }, 400);
     }
+    // The PIN is generated server-side from a stable keyed HMAC. Repeated
+    // requests for the same delivery return the same code, so retries remain
+    // idempotent without storing the plaintext PIN in the database.
+    const pin = await generateDeliveryPin(serviceKey, deliveryId);
 
     const admin = createClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
