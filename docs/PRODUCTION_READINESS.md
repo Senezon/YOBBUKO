@@ -2,7 +2,7 @@
 
 **Last verified:** 2026-12-28  
 **Repository:** `ffaraday2003/YOBBUKO`  
-**Latest reviewed main commit:** `78784ff6dceb472933fff655d45caabf73260c91`
+**Latest reviewed application-code commit:** `78784ff6dceb472933fff655d45caabf73260c91`
 
 ## Verified working
 
