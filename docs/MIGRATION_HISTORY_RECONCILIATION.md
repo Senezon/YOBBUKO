@@ -5,14 +5,15 @@
 
 ## Verified state
 
-- Live Supabase migration history contains **82** applied migration versions.
+- Live Supabase migration history contains **83** applied migration versions.
 - The repository currently contains **17** migration files: three bootstrap files named `0001`–`0003` and 14 timestamped files.
-- 14 timestamped repository files match versions in the live migration history.
+- 15 timestamped repository files match versions in the live migration history.
 - **68 live migration versions do not have corresponding timestamped SQL files in the current repository.**
-- The three recent timestamp mismatches found during the review have been corrected in GitHub:
+- The four recent timestamp mismatches found during the review have been corrected in GitHub:
   - `20261228005522_yobbuko_cash_collection_realtime_updates.sql`
   - `20261228011702_yobbuko_operations_console_realtime_tables.sql`
   - `20261228044502_revoke_spatial_ref_sys_client_write_privileges.sql`
+  - `20261228051656_harden_postgis_rpc_and_cash_collection_indexes.sql`
 
 The `0001`–`0003` bootstrap files are not recorded under those versions in the live migration history. They may consolidate earlier schema work, but that equivalence has not been demonstrated by a clean-database replay.
 
