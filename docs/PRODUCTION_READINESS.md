@@ -1,8 +1,8 @@
 # YOBBUKO production readiness
 
-**Last verified:** 2026-12-28  
+**Last verified:** 2026-12-28 (updated after latest production/security verification)  
 **Repository:** `ffaraday2003/YOBBUKO`  
-**Latest reviewed application-code commit:** `41aa8d3ac74c08bd06b4ae8c76fa81a3108d926e`
+**Latest reviewed application-code commit:** `1e0e34f48c9ae0209c48ee02b02c86ee512dc817`
 
 ## Verified working
 
@@ -23,7 +23,7 @@
 
 ### Supabase PostGIS security
 
-The critical Security Advisor finding remains. PostGIS 3.3.7 is installed in `public`; `public.spatial_ref_sys` is owned by `supabase_admin`, has RLS disabled, and client write grants remain. Three `st_estimatedextent` overloads also retain public/anon/authenticated execute grants because their extension ownership prevents the migration role from changing their ACLs. The SQL editor cannot assume the `supabase_admin` role, and direct revocation did not change the table ACL. Seven application geography columns depend on PostGIS. Supabase Support must perform the supported non-destructive move to `extensions`. Do not drop/recreate PostGIS.
+The critical Security Advisor finding remains. PostGIS 3.3.7 is installed in `public`; `public.spatial_ref_sys` is owned by `supabase_admin`, has RLS disabled, and anon/authenticated retain SELECT and write grants. Three `st_estimatedextent` overloads retain PUBLIC/anon/authenticated EXECUTE grants. A further permission-revocation attempt was accepted by the SQL editor but verification showed no ACL changes; the session is `postgres`, not a member of `supabase_admin`. Seven application geography columns depend on PostGIS. Supabase Support must perform the supported non-destructive remediation (ownership/ACL and extension placement). Do not drop/recreate PostGIS or attempt unsupported role escalation.
 
 ### Customer OTP signup configuration
 
@@ -37,10 +37,10 @@ The Orange transactional worker and Supabase Auth SMS hook are deployed. Logs co
 
 Both Vercel projects have been aligned to Node 22, root directory `apps/operations`, `npm ci --no-audit --no-fund`, `npm run build`, and output directory `dist`. Their environment variables contain the public Supabase URL and publishable key only.
 
-- **`yobbuko-operations` is deployed to production** at [yobbuko-operations.vercel.app](https://yobbuko-operations.vercel.app), deployment `dpl_2jCyum7QZVsnokJGo5omBE7tAuSv`, built from main commit `1e0e34f`. This deployment includes the merged customer-directory UI and its complete-count RPC changes. The public production URL returned HTTP 200 and the Vercel deployment is READY. No runtime errors were found in the last seven days.
+- **`yobbuko-operations` is deployed to production** at [yobbuko-operations.vercel.app](https://yobbuko-operations.vercel.app). The latest production deployment is `dpl_6ubVyxKx7oQ2UeQ4BmGpFqeH238i`, READY, built from documentation commit `b8dd2febf96cea6bd66e2fb8e82f366de4d5e248`; the immediately preceding application deployment `dpl_2jCyum7QZVsnokJGo5omBE7tAuSv` is READY from application commit `1e0e34f48c9ae0209c48ee02b02c86ee512dc817`. Mobile CI run 334 succeeded on that application commit. Vercel runtime-error query for the last 24 hours returned no errors.
 - **`yobbuko-operations-console` remains on older production commit `f189a7c`**. Its latest ready preview is from a non-main branch and was not promoted. The primary production URL above is the updated console. The old production build log reported three npm audit findings, including one critical; the current main branch lockfile and GitHub dependency audit pass are the verified replacement baseline.
 
-The customer-directory changes are merged to `main` through `e356d31` and `41aa8d3`; the current primary production deployment now includes them. Operations console CI run 198 passed, and mobile CI run 334 passed. The latest deployment checks for the primary operations project are successful. A separate older duplicate console project remains stale; the primary production URL above is the authoritative console. No billing change was made.
+The customer-directory changes are merged to `main` through `e356d31` and `41aa8d3`; the current primary production deployment includes them. Operations console CI run 198 passed, and mobile CI run 334 passed. The latest primary operations production deployment is READY. A separate older duplicate console project remains stale; the primary production URL above is the authoritative console. No billing change was made.
 
 ### Database migration source history
 
