@@ -70,7 +70,7 @@ Deno.serve(async (req: Request) => {
     if (reconcileError || result?.ok !== true) {
       return respond({ error: "Cash handover could not be confirmed. Refresh the queue and try again." }, 409);
     }
-    const audited = await audit("cash_collection_reconciled", "cash_collection", collectionId, {
+    const audited = result.already_reconciled === true ? true : await audit("cash_collection_reconciled", "cash_collection", collectionId, {
       delivery_id: collection.delivery_id,
       rider_id: collection.rider_id,
       amount_xof: collection.amount_xof,
