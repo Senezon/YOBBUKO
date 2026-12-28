@@ -6,12 +6,14 @@ on:
       - "apps/operations/**"
       - "supabase/functions/admin-operations/**"
       - "supabase/functions/_shared/**"
+      - "supabase/migrations/**"
       - ".github/workflows/operations-checks.yml"
   pull_request:
     paths:
       - "apps/operations/**"
       - "supabase/functions/admin-operations/**"
       - "supabase/functions/_shared/**"
+      - "supabase/migrations/**"
       - ".github/workflows/operations-checks.yml"
 
 jobs:
