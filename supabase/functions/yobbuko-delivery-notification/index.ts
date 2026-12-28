@@ -105,7 +105,8 @@ Deno.serve(async (req: Request) => {
 
     const clientId = Deno.env.get("ORANGE_CLIENT_ID");
     const clientSecret = Deno.env.get("ORANGE_CLIENT_SECRET");
-    const senderAddress = Deno.env.get("ORANGE_SMS_SENDER_ADDRESS");
+    const senderAddressOverride = Deno.env.get("ORANGE_SMS_SENDER_ADDRESS")?.trim();
+  const senderAddress = senderAddressOverride || "tel:+2210000";
     const senderName = Deno.env.get("ORANGE_SMS_SENDER_NAME");
     if (!clientId || !clientSecret || senderAddress !== "tel:+2210000") {
       throw new Error("Orange SMS is not configured");
