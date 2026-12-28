@@ -23,6 +23,7 @@ Expo / React Native application for the YOBBUKO customer and rider experiences o
 - Customer and rider delivery lists from the authenticated user's own records.
 - Realtime delivery status refresh through the published `deliveries` table, subject to row-level security.
 - Customer live delivery map with pickup, destination and the rider's last fresh position; tracking refreshes every 15 seconds while the tracking screen is open.
+- Customer-only six-digit handover PIN issuance and retrieval after rider assignment or pickup; the PIN is never stored in plaintext and can be displayed if SMS is unavailable.
 - Approved rider foreground GPS sharing while online or handling an active delivery, using the server-validated `update_rider_location` RPC. Sharing stops when the rider is offline or the app is closed.
 - Rider application through the server-side `apply_as_rider` RPC.
 - Rider approval status and online/offline availability through the server-side `set_rider_availability` RPC.
