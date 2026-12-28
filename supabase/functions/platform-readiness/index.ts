@@ -73,7 +73,8 @@ Deno.serve(async (req: Request) => {
     availableRiderCount = candidateIds.filter((id) => !busy.has(id)).length;
   }
 
-  const senderAddress = Deno.env.get("ORANGE_SMS_SENDER_ADDRESS");
+  const senderAddressOverride = Deno.env.get("ORANGE_SMS_SENDER_ADDRESS")?.trim();
+  const senderAddress = senderAddressOverride || "tel:+2210000";
   const senderName = Deno.env.get("ORANGE_SMS_SENDER_NAME");
   const smsConfigured = Boolean(
     Deno.env.get("SEND_SMS_HOOK_SECRET") &&
