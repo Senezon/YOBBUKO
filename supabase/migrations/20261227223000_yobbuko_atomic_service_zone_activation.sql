@@ -34,10 +34,10 @@ begin
 
   if p_is_active then
     if v_zone.boundary is null
-       or st_isempty(v_zone.boundary::geometry)
-       or not st_isvalid(v_zone.boundary::geometry)
-       or st_srid(v_zone.boundary::geometry) <> 4326
-       or geometrytype(v_zone.boundary::geometry) not in ('POLYGON', 'MULTIPOLYGON') then
+       or public.st_isempty(v_zone.boundary::public.geometry)
+       or not public.st_isvalid(v_zone.boundary::public.geometry)
+       or public.st_srid(v_zone.boundary::public.geometry) <> 4326
+       or public.geometrytype(v_zone.boundary::public.geometry) not in ('POLYGON', 'MULTIPOLYGON') then
       raise exception 'A valid geographic boundary is required';
     end if;
   else
