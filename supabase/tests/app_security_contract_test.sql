@@ -6,7 +6,7 @@
 -- remediate the known extension-owned public.spatial_ref_sys/PostGIS findings.
 
 begin;
-select plan(12);
+select plan(14);
 
 select ok(
   (select count(*) = 16
@@ -148,6 +148,37 @@ select ok(
   and position('extensions.gen_salt(' in pg_get_functiondef('public.set_delivery_pin(uuid,text)'::regprocedure)) > 0
   and position('extensions.crypt(' in pg_get_functiondef('public.confirm_delivery_dropoff(uuid,text)'::regprocedure)) > 0,
   'delivery PIN hashing and verification explicitly resolve pgcrypto in the extensions schema'
+);
+
+
+select ok(
+  not has_table_privilege('anon', 'public.delivery_sms_notifications', 'SELECT')
+  and not has_table_privilege('anon', 'public.delivery_sms_notifications', 'INSERT')
+  and not has_table_privilege('authenticated', 'public.delivery_sms_notifications', 'SELECT')
+  and not has_table_privilege('authenticated', 'public.delivery_sms_notifications', 'INSERT')
+  and not has_table_privilege('anon', 'public.orange_sms_rate_limit', 'SELECT')
+  and not has_table_privilege('anon', 'public.orange_sms_rate_limit', 'INSERT')
+  and not has_table_privilege('authenticated', 'public.orange_sms_rate_limit', 'SELECT')
+  and not has_table_privilege('authenticated', 'public.orange_sms_rate_limit', 'INSERT')
+  and not has_table_privilege('anon', 'private.yobbuko_notification_worker_secret', 'SELECT')
+  and not has_table_privilege('authenticated', 'private.yobbuko_notification_worker_secret', 'SELECT'),
+  'SMS queues, rate-limit state and worker secrets are not directly accessible to client roles'
+);
+
+select ok(
+  exists (
+    select 1 from pg_catalog.pg_indexes
+    where schemaname = 'public'
+      and tablename = 'cash_collections'
+      and indexname = 'cash_collections_reconciled_by_idx'
+  )
+  and exists (
+    select 1 from pg_catalog.pg_indexes
+    where schemaname = 'public'
+      and tablename = 'cash_collections'
+      and indexname = 'cash_collections_rider_id_idx'
+  ),
+  'cash collection foreign keys have covering indexes'
 );
 
 select * from finish();
