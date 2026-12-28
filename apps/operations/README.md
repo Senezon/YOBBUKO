@@ -17,7 +17,7 @@ Responsive French-first operations dashboard for the Dakar pilot.
 - Launch-readiness view for active service zones and fare rules; missing configuration is shown as a hard booking blocker.
 
 ## Deployment
-Set the Vercel project root directory to apps/operations and add VITE_SUPABASE_URL plus VITE_SUPABASE_PUBLISHABLE_KEY. Never add a service-role key to client environment variables or this repository.
+Both Vercel projects (`yobbuko-operations` and `yobbuko-operations-console`) are configured with root directory `apps/operations`, Node.js 22.x, install command `npm ci --no-audit --no-fund`, build command `npm run build` (TypeScript check plus Vite production build), and output directory `dist`. Add `VITE_SUPABASE_URL` plus `VITE_SUPABASE_PUBLISHABLE_KEY` to the project environments. Never add a service-role key to client environment variables or this repository.
 
 ## Configuration métier YOBBUKO
 
