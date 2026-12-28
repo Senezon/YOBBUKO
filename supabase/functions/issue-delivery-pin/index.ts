@@ -53,7 +53,8 @@ async function getOrangeToken(clientId: string, clientSecret: string): Promise<s
 async function sendPinSms(reserveSmsSlot: () => Promise<{ data: unknown; error: unknown }>, phone: string, pin: string, reference: string) {
   const clientId = Deno.env.get("ORANGE_CLIENT_ID");
   const clientSecret = Deno.env.get("ORANGE_CLIENT_SECRET");
-  const senderAddress = Deno.env.get("ORANGE_SMS_SENDER_ADDRESS");
+  const senderAddressOverride = Deno.env.get("ORANGE_SMS_SENDER_ADDRESS")?.trim();
+  const senderAddress = senderAddressOverride || "tel:+2210000";
   const senderName = Deno.env.get("ORANGE_SMS_SENDER_NAME");
   if (!clientId || !clientSecret || senderAddress !== "tel:+2210000") {
     return { sent: false, reason: "orange_not_configured" };
