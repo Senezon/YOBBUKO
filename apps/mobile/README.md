@@ -56,3 +56,12 @@ The cloud build also needs the YOBBUKO Supabase URL and publishable key as EAS e
 
 ## Checks
 Run `npm ci`, `npm run typecheck`, `npx expo install --check`, and `npx expo-doctor` from this directory. CI also audits dependencies and exports Android and iOS bundles.
+
+
+## Paiement espèces — MVP
+
+- Les nouvelles livraisons utilisent le paiement en espèces par défaut.
+- Le livreur ne peut enregistrer l'encaissement qu'après confirmation du destinataire par code OTP.
+- L'encaissement est ensuite placé dans la file de remise à l'administration.
+- L'administration confirme la remise uniquement après comptage physique des espèces dans la page **Espèces** de la console.
+- Wave et Orange Money restent désactivés jusqu'à l'intégration et à la validation des comptes marchands.
