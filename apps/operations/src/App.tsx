@@ -28,7 +28,10 @@ const e=d.error||r.error||p.error||l.error||z.error||f.error||cp.error||ch.error
 }catch{setError('Connexion interrompue pendant le chargement des opérations. Vérifiez votre réseau puis actualisez.')}finally{loadInFlight.current=false;setLoading(false)}},[session,profile?.role]);
 useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data})=>setSession(data.session));const {data}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>data.subscription.unsubscribe()},[]);
 useEffect(()=>{if(!supabase||!session){setProfile(null);return}const client=supabase;let active=true;client.from('profiles').select('id,full_name,phone_e164,role').eq('id',session.user.id).maybeSingle().then(({data,error:e})=>{if(!active)return;if(e||!data){setError('Profil introuvable. Contactez l’équipe YOBBUKO.');return}if(data.role!=='admin'){setError('Accès réservé à l’administration YOBBUKO.');void client.auth.signOut();return}setProfile(data as Profile);setError('')});return()=>{active=false}},[session]);
-useEffect(()=>{if(!supabase||!session||profile?.role!=='admin')return;const client=supabase;void load();const c=client.channel('operations-live').on('postgres_changes',{event:'*',schema:'public',table:'deliveries'},()=>void load()).subscribe();
+useEffect(()=>{if(!supabase||!session||profile?.role!=='admin')return;const client=supabase;void load();const c=client.channel('operations-live')
+.on('postgres_changes',{event:'*',schema:'public',table:'deliveries'},()=>void load())
+.on('postgres_changes',{event:'*',schema:'public',table:'cash_collections'},()=>void load())
+.subscribe();
 // Realtime is the fast path; periodic refresh is a fallback for dropped subscriptions or mobile networks.
 const fallback=setInterval(()=>void load(),30000);return()=>{clearInterval(fallback);void client.removeChannel(c)}},[session,profile?.role,load]);
 const send=async()=>{if(!supabase)return;const n=phone(phoneInput);if(!n){setError('Saisissez un numéro sénégalais valide.');return}setBusy(true);setError('');try{const {error:e}=await supabase.auth.signInWithOtp({phone:n,options:{shouldCreateUser:false}});if(e)setError(e.message);else{setPhoneInput(n);setSent(true);setNotice('Code envoyé. Vérifiez vos SMS.')}}catch{setError('Impossible d’envoyer le code. Vérifiez votre connexion puis réessayez.')}finally{setBusy(false)}};
