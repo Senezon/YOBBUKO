@@ -22,7 +22,7 @@
 
 ### Supabase PostGIS security
 
-The critical Security Advisor finding remains. PostGIS 3.3.7 is installed in `public`; `public.spatial_ref_sys` is owned by `supabase_admin`, has RLS disabled, and client write grants remain. The SQL editor cannot assume the `supabase_admin` role, and direct revocation did not change the table ACL. Seven application geography columns depend on PostGIS. Supabase Support must perform the supported non-destructive move to `extensions`. Do not drop/recreate PostGIS.
+The critical Security Advisor finding remains. PostGIS 3.3.7 is installed in `public`; `public.spatial_ref_sys` is owned by `supabase_admin`, has RLS disabled, and client write grants remain. Three `st_estimatedextent` overloads also retain public/anon/authenticated execute grants because their extension ownership prevents the migration role from changing their ACLs. The SQL editor cannot assume the `supabase_admin` role, and direct revocation did not change the table ACL. Seven application geography columns depend on PostGIS. Supabase Support must perform the supported non-destructive move to `extensions`. Do not drop/recreate PostGIS.
 
 ### Customer OTP signup configuration
 
