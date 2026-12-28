@@ -37,7 +37,7 @@ The Orange integration is deployed and prepared. The worker confirms that the de
 Both Vercel projects have been aligned to Node 22, root directory `apps/operations`, `npm ci --no-audit --no-fund`, `npm run build`, and output directory `dist`. Their environment variables contain the public Supabase URL and publishable key only.
 
 - **`yobbuko-operations` is now deployed to production** at [yobbuko-operations.vercel.app](https://yobbuko-operations.vercel.app), deployment `dpl_B2xTKoDKVgX6wqBjvFKY2BZfnUen`, built from main commit `38f75fb`. This deployment includes the latest application-code commit `876331c`. Build logs confirm `npm ci`, `tsc -b && vite build`, and successful transformation of 1,620 modules. No runtime errors were found in the last 24 hours.
-- **`yobbuko-operations-console` remains on older production commit `f189a7c`**. Its latest ready preview is from a non-main branch and was not promoted. The primary production URL above is the updated console.
+- **`yobbuko-operations-console` remains on older production commit `f189a7c`**. Its latest ready preview is from a non-main branch and was not promoted. The primary production URL above is the updated console. The old production build log reported three npm audit findings, including one critical; the current main branch lockfile and GitHub dependency audit pass are the verified replacement baseline.
 
 A direct Vercel API deployment request returned HTTP 402 `api-deployments-free-per-day` on the Hobby plan, but the GitHub integration subsequently completed the production deployment above. No plan upgrade or payment was made. The remaining duplicate console project is still stale; do not promote a non-main preview.
 
