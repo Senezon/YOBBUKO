@@ -34,5 +34,9 @@ YOBBUKO is a Dakar-focused, motorcycle-first delivery platform. This repository 
 
 The live Supabase project has applied migrations that are not all represented as timestamped SQL files in this repository. See [`docs/MIGRATION_HISTORY_RECONCILIATION.md`](docs/MIGRATION_HISTORY_RECONCILIATION.md) before using the Supabase CLI. Do not run `supabase db push` against production until the migration history has been reconciled and replay-tested on a disposable project.
 
+## Production readiness
+
+See [`docs/PRODUCTION_READINESS.md`](docs/PRODUCTION_READINESS.md) for verified release checks and remaining external blockers.
+
 ## Current integration status
 The mobile client and operations-console MVP are now present in the repository. The operations console is deployed to a protected Vercel staging target for review. A successful GitHub push does not mean the mobile apps are published to app stores or that all provider integrations and launch requirements are complete. Provider credentials, sender approval, merchant onboarding, map provider selection, final tariffs and launch-zone boundaries remain environment/onboarding tasks.
