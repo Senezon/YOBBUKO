@@ -6,11 +6,11 @@ These sources are maintained alongside the active YOBBUKO Supabase project. Depl
 |---|---:|---|---|
 | `admin-operations` | 15 | Required | Admin-only rider, dispatch, service-zone and fare-rule actions |
 | `dispatch-delivery` | 8 | Required | Server-side dispatch and rider assignment |
-| `issue-delivery-pin` | 8 | Required | Customer handover PIN issuance and optional Orange SMS, including after rider pickup |
-| `platform-readiness` | 16 | Required | Authenticated platform configuration/readiness checks |
-| `yobbuko-delivery-notification` | 4 | Required | Delivery notification processing |
-| `yobbuko-notification-worker` | 12 | Disabled; internal secret required | Scheduled notification worker |
-| `yobbuko-send-sms` | 9 | Disabled; internal hook secret required | Supabase Auth Send SMS Hook / Orange SMS gateway |
+| `issue-delivery-pin` | 9 | Required | Customer handover PIN issuance and optional Orange SMS, including after rider pickup |
+| `platform-readiness` | 17 | Required | Authenticated platform configuration/readiness checks |
+| `yobbuko-delivery-notification` | 5 | Required | Delivery notification processing |
+| `yobbuko-notification-worker` | 13 | Disabled; internal secret required | Scheduled notification worker |
+| `yobbuko-send-sms` | 10 | Disabled; internal hook secret required | Supabase Auth Send SMS Hook / Orange SMS gateway |
 
 ## Required project secrets
 
