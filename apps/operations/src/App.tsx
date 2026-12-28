@@ -31,6 +31,11 @@ useEffect(()=>{if(!supabase||!session){setProfile(null);return}const client=supa
 useEffect(()=>{if(!supabase||!session||profile?.role!=='admin')return;const client=supabase;void load();const c=client.channel('operations-live')
 .on('postgres_changes',{event:'*',schema:'public',table:'deliveries'},()=>void load())
 .on('postgres_changes',{event:'*',schema:'public',table:'cash_collections'},()=>void load())
+.on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>void load())
+.on('postgres_changes',{event:'*',schema:'public',table:'rider_profiles'},()=>void load())
+.on('postgres_changes',{event:'*',schema:'public',table:'service_zones'},()=>void load())
+.on('postgres_changes',{event:'*',schema:'public',table:'fare_rules'},()=>void load())
+.on('postgres_changes',{event:'*',schema:'public',table:'financial_ledger'},()=>void load())
 .subscribe();
 // Realtime is the fast path; periodic refresh is a fallback for dropped subscriptions or mobile networks.
 const fallback=setInterval(()=>void load(),30000);return()=>{clearInterval(fallback);void client.removeChannel(c)}},[session,profile?.role,load]);
