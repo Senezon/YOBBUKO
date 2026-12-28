@@ -397,7 +397,14 @@ export default function App() {
         phone,
         options: { shouldCreateUser: true, data: { full_name: fullName.trim() } },
       });
-      if (authError) { setError(authError.message); return; }
+      if (authError) {
+        const code = (authError as { code?: string }).code;
+        const message = authError.message.toLowerCase();
+        setError(code === 'otp_disabled' || message.includes('signups not allowed for otp')
+          ? 'La création de nouveaux comptes par SMS est actuellement désactivée. L’équipe YOBBUKO doit activer les inscriptions pour accueillir de nouveaux clients.'
+          : authError.message);
+        return;
+      }
       setPhoneInput(phone);
       setOtpSent(true);
     } catch (_error) {
