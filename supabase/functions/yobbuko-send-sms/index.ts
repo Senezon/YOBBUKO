@@ -37,9 +37,10 @@ async function getOrangeToken(clientId: string, clientSecret: string, forceRefre
     });
     throw new Error("Orange authentication failed");
   }
-  cachedToken = data.access_token;
+  const accessToken = data.access_token;
+  cachedToken = accessToken;
   tokenExpiresAt = Date.now() + Math.max(60, Number(data.expires_in) || 3600) * 1000;
-  return cachedToken;
+  return accessToken;
 }
 
 Deno.serve(async (req: Request) => {
