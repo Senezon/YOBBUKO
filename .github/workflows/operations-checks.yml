@@ -6,6 +6,7 @@ on:
       - "apps/operations/**"
       - "supabase/functions/**"
       - "supabase/migrations/**"
+      - "supabase/tests/**"
       - ".github/workflows/operations-checks.yml"
   pull_request:
     paths:
