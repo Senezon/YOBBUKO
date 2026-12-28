@@ -49,7 +49,7 @@ async function sendPinSms(reserveSmsSlot: () => Promise<{ data: unknown; error: 
   }
 
   const { data: sendAt, error: rateError } = await reserveSmsSlot();
-  if (rateError || !sendAt) return { sent: false, reason: "sms_rate_limiter_unavailable" };
+  if (rateError || typeof sendAt !== "string") return { sent: false, reason: "sms_rate_limiter_unavailable" };
   const waitMs = Math.max(0, Date.parse(sendAt) - Date.now());
   if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
 
