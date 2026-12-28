@@ -143,7 +143,7 @@ Deno.serve(async (req: Request) => {
     if (!delivery || delivery.customer_id !== authData.user.id) {
       return json({ error: "Delivery not found" }, 404);
     }
-    if (!["assigned", "accepted"].includes(delivery.status)) {
+    if (!["assigned", "accepted", "picked_up"].includes(delivery.status)) {
       return json({ error: "PIN can only be issued after a rider is assigned" }, 409);
     }
 
