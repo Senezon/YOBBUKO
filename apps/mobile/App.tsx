@@ -647,29 +647,6 @@ export default function App() {
                 </View>
               </View>)}
           <Button label="Voir toutes mes courses" onPress={() => setTab('deliveries')} secondary />
-          {trackingId && tracking?.delivery_id === trackingId && <View style={styles.panel}>
-            <Text style={styles.panelTitle}>Suivi de la livraison {tracking.reference}</Text>
-            {tracking.pickup_latitude !== null && tracking.pickup_longitude !== null &&
-             tracking.dropoff_latitude !== null && tracking.dropoff_longitude !== null ? <MapView
-              style={{ height: 230, width: '100%', borderRadius: 14, marginTop: 12 }}
-              initialRegion={{
-                latitude: tracking.pickup_latitude,
-                longitude: tracking.pickup_longitude,
-                latitudeDelta: 0.045,
-                longitudeDelta: 0.045,
-              }}
-              scrollEnabled zoomEnabled>
-              <Marker coordinate={{ latitude: tracking.pickup_latitude, longitude: tracking.pickup_longitude }} title="Retrait" pinColor="#12A89D"/>
-              <Marker coordinate={{ latitude: tracking.dropoff_latitude, longitude: tracking.dropoff_longitude }} title="Destination" pinColor="#142B3B"/>
-              {tracking.rider_latitude !== null && tracking.rider_longitude !== null && <Marker
-                coordinate={{ latitude: tracking.rider_latitude, longitude: tracking.rider_longitude }}
-                title="Position du livreur" description="Dernière position reçue" pinColor="#E09A32"/>}
-            </MapView> : <Text style={styles.body}>Les coordonnées de cette livraison ne sont pas disponibles.</Text>}
-            <Text style={styles.body}>{tracking.rider_location_updated_at
-              ? 'Dernière position reçue : ' + new Date(tracking.rider_location_updated_at).toLocaleTimeString('fr-FR',{timeZone:'Africa/Dakar'})
-              : 'La position du livreur sera affichée dès qu’elle sera disponible.'}</Text>
-            <Text style={styles.muted}>Le suivi s’actualise automatiquement toutes les 15 secondes pendant que cet écran est ouvert.</Text>
-          </View>}
           <Button label="Actualiser" onPress={refresh} secondary />
         </>}
 
@@ -727,6 +704,30 @@ export default function App() {
                 onPress={() => setTrackingId(current => current === item.id ? null : item.id)}
                 secondary
               />}
+              {profile.role === 'customer' && trackingId === item.id && !tracking && <Text style={styles.muted}>Chargement du suivi de votre livraison…</Text>}
+          {profile.role === 'customer' && trackingId === item.id && tracking?.delivery_id === item.id && <View style={styles.panel}>
+            <Text style={styles.panelTitle}>Suivi de la livraison {tracking.reference}</Text>
+            {tracking.pickup_latitude !== null && tracking.pickup_longitude !== null &&
+             tracking.dropoff_latitude !== null && tracking.dropoff_longitude !== null ? <MapView
+              style={{ height: 230, width: '100%', borderRadius: 14, marginTop: 12 }}
+              initialRegion={{
+                latitude: tracking.pickup_latitude,
+                longitude: tracking.pickup_longitude,
+                latitudeDelta: 0.045,
+                longitudeDelta: 0.045,
+              }}
+              scrollEnabled zoomEnabled>
+              <Marker coordinate={{ latitude: tracking.pickup_latitude, longitude: tracking.pickup_longitude }} title="Retrait" pinColor="#12A89D"/>
+              <Marker coordinate={{ latitude: tracking.dropoff_latitude, longitude: tracking.dropoff_longitude }} title="Destination" pinColor="#142B3B"/>
+              {tracking.rider_latitude !== null && tracking.rider_longitude !== null && <Marker
+                coordinate={{ latitude: tracking.rider_latitude, longitude: tracking.rider_longitude }}
+                title="Position du livreur" description="Dernière position reçue" pinColor="#E09A32"/>}
+            </MapView> : <Text style={styles.body}>Les coordonnées de cette livraison ne sont pas disponibles.</Text>}
+            <Text style={styles.body}>{tracking.rider_location_updated_at
+              ? 'Dernière position reçue : ' + new Date(tracking.rider_location_updated_at).toLocaleTimeString('fr-FR',{timeZone:'Africa/Dakar'})
+              : 'La position du livreur sera affichée dès qu’elle sera disponible.'}</Text>
+            <Text style={styles.muted}>Le suivi s’actualise automatiquement toutes les 15 secondes pendant que cet écran est ouvert.</Text>
+          </View>}
               {profile.role === 'rider' && item.status === 'assigned' && <View style={styles.actionRow}>
                 <View style={styles.actionFlex}><Button label="Accepter" onPress={() => riderDeliveryAction(item.id, 'accept')} disabled={busy} /></View>
                 <View style={styles.actionFlex}><Button label="Refuser" onPress={() => riderDeliveryAction(item.id, 'reject')} disabled={busy} secondary /></View>
