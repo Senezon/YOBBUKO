@@ -268,6 +268,9 @@ export default function App() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'deliveries' }, () => {
         void loadProfile(userId);
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cash_collections' }, () => {
+        void loadProfile(userId);
+      })
       .subscribe();
     return () => { void client.removeChannel(channel); };
   }, [userId, profile?.role, loadProfile]);
