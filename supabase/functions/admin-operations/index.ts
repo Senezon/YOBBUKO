@@ -47,6 +47,42 @@ Deno.serve(async (req: Request) => {
     return !error;
   };
 
+  if (body.action === "reconcile_cash_collection") {
+    if (!isUuid(body.cash_collection_id)) return respond({ error: "Valid cash_collection_id is required" }, 400);
+    const collectionId = body.cash_collection_id;
+    const { data: collection, error: collectionError } = await db.from("cash_collections")
+      .select("id,delivery_id,rider_id,amount_xof,status,collected_at")
+      .eq("id", collectionId).maybeSingle();
+    if (collectionError) return respond({ error: "Cash collection record unavailable" }, 500);
+    if (!collection) return respond({ error: "Cash collection record not found" }, 404);
+    if (collection.status === "reconciled") {
+      return respond({ ok: true, already_reconciled: true, message: "Cette remise a déjà été confirmée." });
+    }
+    if (collection.status !== "pending_handover") {
+      return respond({ error: "Cash collection is not awaiting handover" }, 409);
+    }
+
+    const { data: result, error: reconcileError } = await db.rpc("admin_reconcile_cash_collection", {
+      p_cash_collection_id: collectionId,
+      p_admin_id: adminId,
+      p_note: textValue(body.note, 500),
+    });
+    if (reconcileError || result?.ok !== true) {
+      return respond({ error: "Cash handover could not be confirmed. Refresh the queue and try again." }, 409);
+    }
+    const audited = await audit("cash_collection_reconciled", "cash_collection", collectionId, {
+      delivery_id: collection.delivery_id,
+      rider_id: collection.rider_id,
+      amount_xof: collection.amount_xof,
+    });
+    return respond({
+      ok: true,
+      message: "Remise d’espèces confirmée après comptage.",
+      already_reconciled: result.already_reconciled === true,
+      audit_warning: !audited,
+    });
+  }
+
   if (body.action === "approve_rider" || body.action === "suspend_rider") {
     if (!isUuid(body.rider_id)) return respond({ error: "Valid rider_id is required" }, 400);
     const riderId = body.rider_id;
