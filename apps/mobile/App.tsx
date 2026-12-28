@@ -862,11 +862,16 @@ export default function App() {
               <Text style={styles.route}>{item.pickup_label}</Text><Text style={styles.routeMuted}>↓ {item.dropoff_label}</Text>
               <Text style={styles.status}>{statusLabel[item.status] ?? item.status}</Text>
               {profile.role === 'customer' && item.payment_method === 'cash' && <Text style={styles.muted}>Paiement en espèces au livreur après confirmation de réception.</Text>}
-              {profile.role === 'customer' && ['assigned','accepted'].includes(item.status) && <>
+              {profile.role === 'customer' && ['assigned','accepted','picked_up'].includes(item.status) && <>
                 {customerPins[item.id] ? <View style={styles.notice}>
                   <Text style={styles.noticeTitle}>Votre code de remise : {customerPins[item.id].pin}</Text>
                   <Text style={styles.body}>{customerPins[item.id].smsSent ? 'Code envoyé par SMS. ' : 'SMS non envoyé — utilisez ce code. '}Ne communiquez ce code au livreur qu’au moment où vous lui remettez le colis.</Text>
-                </View> : <Button label={busy ? 'Génération…' : 'Afficher mon code de remise'} onPress={() => issueCustomerDeliveryPin(item.id)} disabled={busy} />}
+                </View> : ['assigned','accepted'].includes(item.status)
+                  ? <Button label={busy ? 'Génération…' : 'Afficher mon code de remise'} onPress={() => issueCustomerDeliveryPin(item.id)} disabled={busy} />
+                  : <View style={styles.notice}>
+                      <Text style={styles.noticeTitle}>Code de remise envoyé par SMS</Text>
+                      <Text style={styles.body}>Présentez le code reçu par SMS au livreur au moment de la remise du colis.</Text>
+                    </View>}
               </>}
 
               {profile.role === 'rider' && item.status === 'delivered' && item.payment_method === 'cash' && !item.cash_collection && <Button label={busy ? 'Enregistrement…' : 'Enregistrer l’encaissement espèces'} onPress={() => recordCashCollection(item.id)} disabled={busy} />}
