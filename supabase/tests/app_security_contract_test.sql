@@ -1,7 +1,8 @@
 -- YOBBUKO database security contract tests.
--- Run against a disposable local Supabase database after applying migrations:
---   supabase start
---   supabase test db
+-- Run against a disposable Supabase project/branch with the complete, reconciled
+-- migration history. The current repository is missing historical migration SQL;
+-- do not use `supabase start` as a clean-schema test until the reconciliation
+-- documented in docs/MIGRATION_HISTORY_RECONCILIATION.md is complete.
 -- These tests assert the intended client/API privilege boundary. They do not
 -- remediate the known extension-owned public.spatial_ref_sys/PostGIS findings.
 
