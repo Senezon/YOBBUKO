@@ -127,6 +127,7 @@ export default function App() {
   const [error, setError] = useState('');
   // Ignore stale profile responses when auth changes or realtime refreshes overlap.
   const profileLoadSequence = useRef(0);
+  const previousAppActive = useRef(appActive);
 
   useEffect(() => {
     if (!quote) return;
@@ -210,6 +211,12 @@ export default function App() {
       }
     }
   }, []);
+
+  useEffect(() => {
+    const wasActive = previousAppActive.current;
+    previousAppActive.current = appActive;
+    if (!wasActive && appActive && userId) void loadProfile(userId);
+  }, [appActive, userId, loadProfile]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => {
