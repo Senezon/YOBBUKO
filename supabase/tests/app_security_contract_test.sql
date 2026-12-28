@@ -7,7 +7,7 @@
 -- remediate the known extension-owned public.spatial_ref_sys/PostGIS findings.
 
 begin;
-select plan(14);
+select plan(15);
 
 select ok(
   (select count(*) = 16
@@ -180,6 +180,13 @@ select ok(
       and indexname = 'cash_collections_rider_id_idx'
   ),
   'cash collection foreign keys have covering indexes'
+);
+
+select ok(
+  has_function_privilege('authenticated', 'public.admin_customer_directory()', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.admin_customer_directory()', 'EXECUTE')
+  and not (select prosecdef from pg_catalog.pg_proc where oid = 'public.admin_customer_directory()'::regprocedure),
+  'customer directory summary is authenticated-only and runs with caller privileges'
 );
 
 select * from finish();
