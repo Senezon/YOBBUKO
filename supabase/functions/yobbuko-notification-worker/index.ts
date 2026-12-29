@@ -124,6 +124,9 @@ Deno.serve(async (req: Request) => {
       if (claimError) throw new Error("Notification claim failed");
       if (!claim?.should_send) { skipped++; continue; }
       notificationId = claim.notification_id;
+      if (typeof notificationId !== "string" || !notificationId) {
+        throw new Error("Notification claim did not return an id");
+      }
       const phone = claim.phone;
       if (typeof phone !== "string" || !/^\+[1-9]\d{3,14}$/.test(phone)) {
         throw new Error("Customer phone unavailable");
