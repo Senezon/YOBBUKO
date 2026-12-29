@@ -63,3 +63,15 @@ The production database is intentionally empty. A real pilot still needs a provi
 ## Release decision
 
 YOBBUKO is materially prepared at the code/backend level but is **not production-launch ready** until the PostGIS security issue, customer OTP signup configuration, Orange activation, live operations data, and pilot onboarding/configuration are resolved. The existing Vercel production deployment is healthy, but the latest customer-directory improvements remain blocked from release by the team's daily deployment limit. Native store publishing is a separate release milestone.
+
+
+## Verification addendum — 2026-12-28 (latest session)
+
+The following results supersede earlier deployment/function-version references above:
+
+- Main-branch application commit `f7631a955dc8ad14bec38a6e490e92d064c022ba` is deployed to the primary Vercel production project. Deployment `dpl_13xrwoepLLePoAZWSqtnvwU5MqiD` is **READY** (production target).
+- All seven Supabase Edge Functions are ACTIVE. Current versions: `admin-operations` 15, `dispatch-delivery` 8, `issue-delivery-pin` 9, `platform-readiness` 17, `yobbuko-delivery-notification` 5, `yobbuko-notification-worker` **14**, and `yobbuko-send-sms` 10.
+- The notification worker now retries notification-state finalization and verifies persisted state after a successful send. The corresponding main-branch PR was merged; its CI passed.
+- Vercel runtime-error query for the latest 24 hours returned no errors.
+- Latest Supabase security advisor still reports the critical `public.spatial_ref_sys` RLS finding and three public PostGIS `st_estimatedextent` SECURITY DEFINER overloads. The documented Supabase Support dependency remains unresolved; no unsupported privilege or destructive extension changes were made.
+- No Orange SMS delivery was verified; credentials/sender approval remain outstanding. Customer OTP signups remain disabled pending supported Supabase Auth configuration.
