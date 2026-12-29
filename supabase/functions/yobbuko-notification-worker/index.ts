@@ -86,6 +86,23 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Orange sender name is invalid" }, 503);
   }
 
+  const persistNotificationStatus = async (
+    notificationId: string,
+    status: "sent" | "failed",
+    values: Record<string, unknown>,
+  ): Promise<boolean> => {
+    // Retry only the database acknowledgement, never the Orange send itself.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const { data, error } = await admin.from("delivery_sms_notifications")
+        .update(values).eq("id", notificationId).select("id,status").maybeSingle();
+      if (!error && data?.status === status) return true;
+      if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    const { data, error } = await admin.from("delivery_sms_notifications")
+      .select("status").eq("id", notificationId).maybeSingle();
+    return !error && data?.status === status;
+  };
+
   const { data: events, error } = await admin.rpc("get_unprocessed_delivery_notification_events");
   if (error) {
     console.error("Notification worker could not read pending delivery events");
@@ -144,25 +161,28 @@ Deno.serve(async (req: Request) => {
       const providerResult = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(`Orange rejected request (${response.status})`);
       const providerUrl = providerResult?.outboundSMSMessageRequest?.resourceURL;
-      const { error: updateError } = await admin.from("delivery_sms_notifications")
-        .update({
-          status: "sent",
-          provider_reference: typeof providerUrl === "string" ? providerUrl.slice(-120) : null,
-          sent_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-          last_error: null,
-        }).eq("id", notificationId);
-      if (updateError) console.error("SMS sent but notification record update failed");
+      const persisted = await persistNotificationStatus(notificationId, "sent", {
+        status: "sent",
+        provider_reference: typeof providerUrl === "string" ? providerUrl.slice(-120) : null,
+        sent_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        last_error: null,
+      });
+      if (!persisted) {
+        console.error("Orange accepted delivery SMS but notification finalization is unconfirmed");
+        failed++;
+        continue;
+      }
       sent++;
     } catch (err) {
       failed++;
       if (notificationId) {
-        await admin.from("delivery_sms_notifications")
-          .update({
-            status: "failed",
-            last_error: "delivery_sms_send_failed",
-            updated_at: new Date().toISOString(),
-          }).eq("id", notificationId);
+        const persisted = await persistNotificationStatus(notificationId, "failed", {
+          status: "failed",
+          last_error: "delivery_sms_send_failed",
+          updated_at: new Date().toISOString(),
+        });
+        if (!persisted) console.error("Delivery SMS failure state could not be confirmed");
       }
       console.error("Notification worker item failed", err instanceof Error ? err.message : "unknown");
     }
