@@ -11,8 +11,7 @@ on:
   pull_request:
     paths:
       - "apps/operations/**"
-      - "supabase/functions/admin-operations/**"
-      - "supabase/functions/_shared/**"
+      - "supabase/functions/**"
       - "supabase/migrations/**"
       - "supabase/tests/**"
       - ".github/workflows/operations-checks.yml"
