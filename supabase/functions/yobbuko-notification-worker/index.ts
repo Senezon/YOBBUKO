@@ -164,9 +164,12 @@ Deno.serve(async (req: Request) => {
       const providerResult = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(`Orange rejected request (${response.status})`);
       const providerUrl = providerResult?.outboundSMSMessageRequest?.resourceURL;
+      const providerReference = typeof providerUrl === "string"
+        ? providerUrl.split("/").filter(Boolean).at(-1) ?? null
+        : null;
       const persisted = await persistNotificationStatus(notificationId, "sent", {
         status: "sent",
-        provider_reference: typeof providerUrl === "string" ? providerUrl.slice(-120) : null,
+        provider_reference: providerReference,
         sent_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         last_error: null,
