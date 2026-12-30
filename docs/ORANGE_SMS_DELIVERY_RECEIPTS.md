@@ -30,7 +30,10 @@ returns HTTP 200 after successful persistence.
 ## Operational validation
 
 Use a controlled test phone number. Send one OTP and one delivery notification,
-then confirm Orange's API accepts both and a receipt is persisted. Do not send
+then confirm Orange's API accepts both. Confirm that the delivery notification's
+resource ID is persisted and its receipt is stored. OTP acceptance is verified
+from the send response; this callback ledger currently correlates delivery
+notifications only. Do not send
 test messages to customer numbers without authorization. Orange states receipts
 may arrive within 24 hours and exposes statuses including DeliveredToTerminal,
 DeliveredToNetwork, DeliveryUncertain, DeliveryImpossible and MessageWaiting.
