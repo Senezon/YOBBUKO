@@ -58,6 +58,23 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  // Orange's callback is configured without request authentication. Only accept
+  // receipts whose provider resource ID was previously persisted for a sent
+  // YOBBUKO delivery notification; this prevents arbitrary receipt injection.
+  const { data: sentNotification, error: lookupError } = await admin
+    .from("delivery_sms_notifications")
+    .select("id")
+    .eq("provider_reference", resourceId)
+    .eq("status", "sent")
+    .limit(1)
+    .maybeSingle();
+
+  if (lookupError) {
+    console.error("Could not verify Orange SMS resource reference");
+    return json({ error: "Receipt verification unavailable" }, 500);
+  }
+  if (!sentNotification) return json({ error: "Unknown SMS resource" }, 404);
+
   const { error } = await admin.from("orange_sms_delivery_receipts").upsert({
     resource_id: resourceId,
     recipient_phone: phone.slice(4),
