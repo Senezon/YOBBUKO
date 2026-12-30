@@ -44,15 +44,15 @@ type DeliveryTracking = {
 };
 
 const colors = {
-  navy: '#142B3B',
-  teal: '#12A89D',
-  pale: '#F4F7F6',
+  navy: '#123A2B',
+  teal: '#00853F',
+  pale: '#F7F9F6',
   ink: '#243D4A',
   muted: '#71828A',
   line: '#DCE6E4',
   white: '#FFFFFF',
-  amber: '#FFF3D4',
-  red: '#B54747',
+  amber: '#FFF8D8',
+  red: '#CE1126',
 };
 
 const money = (amount: number) => new Intl.NumberFormat('fr-FR').format(amount) + ' FCFA';
@@ -968,7 +968,7 @@ const styles = StyleSheet.create({
   brand: { marginTop: 18, marginBottom: 28 },
   brandCompact: { marginTop: 8, marginBottom: 24 },
   logo: { color: colors.navy, fontSize: 27, fontWeight: '900', letterSpacing: 2 },
-  logoAccent: { color: colors.teal },
+  logoAccent: { color: '#FCD116' },
   caption: { color: colors.muted, fontSize: 10, letterSpacing: 2, marginTop: 5, fontWeight: '700' },
   authCard: { backgroundColor: colors.white, borderRadius: 22, padding: 22, marginTop: 12, shadowColor: '#142B3B', shadowOpacity: 0.06, shadowRadius: 16, elevation: 2 },
   eyebrow: { color: colors.teal, fontSize: 10, letterSpacing: 1.5, fontWeight: '900' },
