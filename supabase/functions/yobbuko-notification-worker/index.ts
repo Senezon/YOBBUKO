@@ -166,7 +166,7 @@ Deno.serve(async (req: Request) => {
       const providerUrl = providerResult?.outboundSMSMessageRequest?.resourceURL;
       const persisted = await persistNotificationStatus(notificationId, "sent", {
         status: "sent",
-        provider_reference: typeof providerUrl === "string" ? providerUrl.slice(-120) : null,
+        provider_reference: typeof providerUrl === "string" ? providerUrl.split("/").filter(Boolean).at(-1) ?? null : null,
         sent_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         last_error: null,
