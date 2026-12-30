@@ -154,7 +154,7 @@ Deno.serve(async (req: Request) => {
       throw new Error("Orange rejected the delivery notification");
     }
     const providerUrl = providerResult?.outboundSMSMessageRequest?.resourceURL;
-    const providerReference = typeof providerUrl === "string" ? providerUrl.slice(-120) : null;
+    const providerReference = typeof providerUrl === "string" ? providerUrl.split("/").filter(Boolean).at(-1) ?? null : null;
     const { error: updateError } = await admin.from("delivery_sms_notifications")
       .update({ status: "sent", provider_reference: providerReference, sent_at: new Date().toISOString(), updated_at: new Date().toISOString(), last_error: null })
       .eq("id", notificationId);
