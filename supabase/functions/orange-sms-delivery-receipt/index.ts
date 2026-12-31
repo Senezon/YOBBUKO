@@ -63,7 +63,7 @@ Deno.serve(async (req: Request) => {
   // YOBBUKO delivery notification; this prevents arbitrary receipt injection.
   const { data: sentNotification, error: lookupError } = await admin
     .from("delivery_sms_notifications")
-    .select("id")
+    .select("id,delivery_id")
     .eq("provider_reference", resourceId)
     .eq("status", "sent")
     .limit(1)
@@ -74,6 +74,22 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Receipt verification unavailable" }, 500);
   }
   if (!sentNotification) return json({ error: "Unknown SMS resource" }, 404);
+
+  // A provider resource ID alone is not enough to trust an unauthenticated
+  // callback: verify that the reported recipient is the delivery's recorded
+  // customer phone before accepting the receipt.
+  const { data: delivery, error: deliveryLookupError } = await admin
+    .from("deliveries")
+    .select("recipient_phone")
+    .eq("id", sentNotification.delivery_id)
+    .maybeSingle();
+  if (deliveryLookupError) {
+    console.error("Could not verify Orange SMS recipient");
+    return json({ error: "Receipt verification unavailable" }, 500);
+  }
+  if (!delivery || delivery.recipient_phone !== phone.slice(4)) {
+    return json({ error: "Receipt recipient mismatch" }, 403);
+  }
 
   const { error } = await admin.from("orange_sms_delivery_receipts").upsert({
     resource_id: resourceId,
