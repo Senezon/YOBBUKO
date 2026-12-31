@@ -1,0 +1,46 @@
+name: Regenerate mobile security lockfile
+
+on:
+  push:
+    branches:
+      - feat/orange-sms-delivery-receipts
+    paths:
+      - "apps/mobile/package.json"
+      - ".github/workflows/mobile-lockfile-refresh.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-lockfile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/orange-sms-delivery-receipts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.0"
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - name: Regenerate lockfile without lifecycle scripts
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Verify clean install
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify high-severity dependency audit
+        run: npm audit --audit-level=high
+      - name: Commit refreshed lockfile
+        working-directory: .
+        run: |
+          if git diff --quiet -- apps/mobile/package-lock.json; then
+            echo "Lockfile already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/mobile/package-lock.json
+          git commit -m "security(mobile): refresh patched dependency lockfile"
+          git push origin HEAD:feat/orange-sms-delivery-receipts
