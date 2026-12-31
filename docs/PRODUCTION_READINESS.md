@@ -75,3 +75,10 @@ The following results supersede earlier deployment/function-version references a
 - Vercel runtime-error query for the latest 24 hours returned no errors.
 - Latest Supabase security advisor still reports the critical `public.spatial_ref_sys` RLS finding and three public PostGIS `st_estimatedextent` SECURITY DEFINER overloads. The documented Supabase Support dependency remains unresolved; no unsupported privilege or destructive extension changes were made.
 - No Orange SMS delivery was verified; credentials/sender approval remain outstanding. Customer OTP signups remain disabled pending supported Supabase Auth configuration.
+
+
+## Verification addendum — 2026-12-31 (portfolio follow-up)
+
+- Primary operations console production deployment `dpl_2w7aXx6oM8tV9s4YxmeonBBJHtSk` is READY on main commit `89fcd7e23de9148cc9dc8338aade75b31a475ff`; its Operations console checks run `52868146768` passed. Customer website deployment `dpl_6GiVof4mRwVtUt3F9ukeyXrBi3ab` is READY with the registered `yobbukosn.com` domain.
+- Draft PR #1 (mobile MVP) and draft PR #9 (Orange SMS delivery receipt callback) remain open and intentionally unmerged. Their documented dependencies still include the correct YOBBUKO Supabase project access, Orange API credentials/sender approval, Expo EAS authorization/Google Maps key, and full device/backend validation.
+- No SMS, customer OTP signup, payment gateway, native store build or live delivery launch was activated during this review. Passenger transportation remains outside the initial delivery-only scope.
