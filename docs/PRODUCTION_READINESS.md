@@ -97,3 +97,9 @@ The following results supersede earlier deployment/function-version references a
 
 - Fetched the customer-facing production URL `https://yobbukosn.com`: HTTP 200, French document language, expected Yobbuko page title, and HSTS response header `max-age=63072000`.
 - This confirms the public landing page is serving over HTTPS with HSTS. It does not certify native app availability, mobile API lifecycle, database readiness, or live delivery operations.
+
+## CI and release-gate recheck — 2026-12-31
+
+- Rechecked PR #14 head `6e768531a707ea48871cba21cbcf132d72797583`: operations-console checks (run 52897674067) and Orange receipt callback checks (run 52897660104) both completed successfully.
+- PR #14 remains draft and unmerged. The callback migration still depends on verification of the live `delivery_sms_notifications` schema in the YOBBUKO Supabase project; successful CI does not validate that remote schema or authorize deployment.
+- Rechecked the mobile MVP PR #1: its existing CI run 52169458958 completed successfully, but the PR remains draft. The launch-readiness dashboard still reports unconfigured live pilot data and operational dependencies; CI success is not launch approval.
