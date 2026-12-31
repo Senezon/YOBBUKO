@@ -92,3 +92,8 @@ The following results supersede earlier deployment/function-version references a
 - Vercel runtime-error review for the last seven days returned no runtime errors.
 - The live YOBBUKO Supabase project remains unavailable through the connected Supabase integration. The documented PostGIS and pg_net support remediation, OTP signup configuration, Orange credentials/sender approval, service-zone geometry, fare rules, pilot rider onboarding, and device/EAS validation remain release gates.
 - No live SMS, customer OTP activation, payment activation, production database migration, native store build, or live delivery launch is claimed. Passenger transport remains outside Phase 1.
+
+## Public website smoke check — 2026-12-31
+
+- Fetched the customer-facing production URL `https://yobbukosn.com`: HTTP 200, French document language, expected Yobbuko page title, and HSTS response header `max-age=63072000`.
+- This confirms the public landing page is serving over HTTPS with HSTS. It does not certify native app availability, mobile API lifecycle, database readiness, or live delivery operations.
