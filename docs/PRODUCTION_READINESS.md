@@ -111,3 +111,12 @@ The following results supersede earlier deployment/function-version references a
 - PR #14's callback validates the provider resource reference against a sent notification and checks the reported recipient against the linked delivery before writing to its service-role-only receipt ledger. These are source-level safeguards, not evidence of a live Orange callback test.
 - The older mobile MVP PR #1 remains a separate, conflict-prone draft and has not been merged. Do not merge it over newer main-branch work; reconcile its remaining unique changes file by file first.
 - No YOBBUKO production database migration, Orange SMS activation, customer OTP signup activation, payment activation, or native app store release was performed in this continuation. The existing external release gates above remain in force.
+
+
+## Latest CI and deployment recheck — 2026-12-31
+
+- Main-branch mobile change PR #17 (separate Android/iOS Google Maps SDK key configuration) is merged; mobile checks passed on main commit `223494757c4d446e9d37071b1ff6ad16e3f504d5` (run [52922926215](https://github.com/Senezon/YOBBUKO/actions/runs/52922926215)). This validates the source/build configuration checks, not the presence of valid restricted keys in EAS or a signed device build.
+- The Orange SMS receipt callback draft PR #14 head `b359a9d0` passed its dedicated callback checks and operations-console checks (runs [52922830151](https://github.com/Senezon/YOBBUKO/actions/runs/52922830151) and [52922830161](https://github.com/Senezon/YOBBUKO/actions/runs/52922830161)). It remains draft and unmerged pending verification of the exact YOBBUKO Supabase project and live notification-table schema, plus Orange sender/credential approval.
+- The mobile MVP draft PR #1 remains open and is not mergeable against current main. Do not force-merge it; reconcile its customer/rider app, operations console, migrations and function changes against the newer main branch and validate on a disposable backend first.
+- Latest observed customer website production deployment `dpl_HgFUbrh9AcaXaXrxw9qxqGcCRfyC` is READY on main commit `3b439c6c74399b174ecf5ba5c84f3e58596c2009`. It predates the latest main mobile Maps-key commit; no new website deployment is needed solely for native mobile configuration.
+- The connected Supabase integration still exposes only Senezon, not YOBBUKO. No YOBBUKO production migration, Orange SMS activation, OTP activation, EAS device build, or live delivery test is claimed.
