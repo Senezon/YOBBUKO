@@ -76,17 +76,19 @@ Deno.serve(async (req: Request) => {
   const senderAddressOverride = Deno.env.get("ORANGE_SMS_SENDER_ADDRESS")?.trim();
   const senderAddress = senderAddressOverride || "tel:+2210000";
   const senderName = Deno.env.get("ORANGE_SMS_SENDER_NAME");
+  const senderNameValid = !senderName || /^[A-Za-z0-9 ]{1,11}$/.test(senderName);
   const smsConfigured = Boolean(
     Deno.env.get("SEND_SMS_HOOK_SECRET") &&
     Deno.env.get("ORANGE_CLIENT_ID") &&
     Deno.env.get("ORANGE_CLIENT_SECRET") &&
     senderAddress === "tel:+2210000" &&
-    (!senderName || /^[A-Za-z0-9 ]{1,11}$/.test(senderName))
+    senderNameValid
   );
   const notificationWorkerConfigured = Boolean(
     Deno.env.get("ORANGE_CLIENT_ID") &&
     Deno.env.get("ORANGE_CLIENT_SECRET") &&
-    senderAddress === "tel:+2210000"
+    senderAddress === "tel:+2210000" &&
+    senderNameValid
   );
   const { data: schedulerReady, error: schedulerError } = await admin.rpc(
     "yobbuko_notification_scheduler_ready",
