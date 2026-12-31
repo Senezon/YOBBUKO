@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - "apps/mobile/**"
+      - "supabase/functions/**"
+      - "tests/**"
       - ".github/workflows/mobile-checks.yml"
   pull_request:
     paths:
