@@ -28,6 +28,7 @@
   "overrides": {
     "@expo/fingerprint": {
       "minimatch": "^11.0.27"
-    }
+    },
+    "node-forge": "1.5.0"
   }
 }
