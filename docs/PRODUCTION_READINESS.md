@@ -149,3 +149,7 @@ The connected Vercel team Git context currently lists two YOBBUKO operations pro
 - The mobile app README confirms the current feature boundary: foreground-only rider location sharing, no background location permission, cash collection pending physical admin reconciliation, and no enabled mobile-money gateway. Phone OTP, configured Dakar service-zone geometry/fare rules, live payment, SMS provider credentials, and full device testing remain blockers.
 - Passenger transport remains deferred; the initial launch is delivery-only.
 - Vercel Git deployment context still does not show the customer website project linked to the current `Senezon/YOBBUKO` source repository. The production deployment is READY, but this mismatch remains a source-of-truth/automatic-deployment risk and must be reconciled without creating a duplicate project or moving production aliases.
+
+## Source-control verification correction — 2026-12-31
+
+A fresh Vercel production deployment detail check now exposes Git metadata for the customer website: deployment `dpl_HgFUbrh9AcaXaXrxw9qxqGcCRfyC` is READY, target production, branch `main`, repository `Senezon/YOBBUKO`, commit `3b439c6c74399b174ecf5ba5c84f3e58596c2009`. This supersedes the earlier portfolio note that the current source repository was not visible in the deployment metadata. The production deployment is demonstrably built from the Senezon organization repository; no project relink or domain movement is needed based on the earlier incomplete context audit.
