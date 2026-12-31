@@ -9,7 +9,7 @@ Expo / React Native application for the YOBBUKO customer and rider experiences o
 ## Setup
 1. Copy `.env.example` to `.env`.
 2. Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for the YOBBUKO Supabase project.
-3. For standalone Android builds, set `GOOGLE_MAPS_API_KEY` to a restricted Google Maps key; `app.config.js` injects it through the `react-native-maps` config plugin. Expo Go supplies its own map configuration.
+3. For standalone builds, set a restricted Google Maps key for each platform: `GOOGLE_MAPS_API_KEY` (Android) and `IOS_GOOGLE_MAPS_API_KEY` (iOS). The Expo config plugin injects each key into its native platform configuration. The corresponding `EXPO_PUBLIC_*` names shown in the example file are also supported. Expo Go supplies its own map configuration.
 4. Install the pinned dependencies with `npm ci` (the committed `package-lock.json` keeps installs reproducible).
 5. Run `npm start` and scan the QR code with Expo Go.
 
@@ -53,7 +53,7 @@ EAS Build profiles are provided in `eas.json`:
 
 Before the first cloud build, link this Expo project to an Expo account with `eas init` from this directory. This writes the EAS project ID into the Expo app configuration. Then run `eas build --platform all --profile preview`. Android preview APKs can be installed directly. iOS internal builds require an Apple Developer account and the test device registered with EAS; otherwise use TestFlight after configuring App Store Connect credentials. Production builds are not submitted automatically.
 
-The cloud build also needs the YOBBUKO Supabase URL and publishable key as EAS environment variables. Do not add Orange credentials, service-role keys, or other secrets to `EXPO_PUBLIC_*` variables.
+The cloud build also needs the YOBBUKO Supabase URL and publishable key as EAS environment variables. Supply the platform-specific restricted Maps keys as secure EAS environment variables; do not add Orange credentials, service-role keys, or other secrets to `EXPO_PUBLIC_*` variables.
 
 ## Checks
 
