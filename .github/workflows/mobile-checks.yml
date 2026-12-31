@@ -50,5 +50,5 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check Orange receipt callback
-        working-directory: .
-        run: deno check --no-config ../../supabase/functions/orange-sms-delivery-receipt/index.ts
+        working-directory: ../..
+        run: deno check --no-config supabase/functions/orange-sms-delivery-receipt/index.ts
