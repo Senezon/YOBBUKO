@@ -82,3 +82,13 @@ The following results supersede earlier deployment/function-version references a
 - Primary operations console production deployment `dpl_2w7aXx6oM8tV9s4YxmeonBBJHtSk` is READY on main commit `89fcd7e23de9148cc9dc8338aade75b31a475ff`; its Operations console checks run `52868146768` passed. Customer website deployment `dpl_6GiVof4mRwVtUt3F9ukeyXrBi3ab` is READY with the registered `yobbukosn.com` domain.
 - Draft PR #1 (mobile MVP) and draft PR #9 (Orange SMS delivery receipt callback) remain open and intentionally unmerged. Their documented dependencies still include the correct YOBBUKO Supabase project access, Orange API credentials/sender approval, Expo EAS authorization/Google Maps key, and full device/backend validation.
 - No SMS, customer OTP signup, payment gateway, native store build or live delivery launch was activated during this review. Passenger transportation remains outside the initial delivery-only scope.
+
+
+## Verification addendum — 2026-12-31 follow-up
+
+- Current main commit: `1e47441a581ad05445149de0e1e418215080c985`. The latest customer website production deployment `dpl_6GiVof4mRwVtUt3F9ukeyXrBi3ab` is READY and the project has `yobbukosn.com` and `www.yobbukosn.com` attached. This is the customer-facing website deployment, not proof that the operations console or mobile apps were redeployed.
+- Draft PR #1 (mobile MVP) and draft PR #14 (Orange delivery receipt callback) remain open and intentionally unmerged. PR #14's two dedicated checks passed. Its callback migration must not be deployed until the actual `delivery_sms_notifications` schema in YOBBUKO project `ykzaibnvikdmmjjbcopu` is verified.
+- Current PR #14 replaces the earlier receipt-callback PR #9. Use PR #14 as the current review target; PR #9 is superseded.
+- Vercel runtime-error review for the last seven days returned no runtime errors.
+- The live YOBBUKO Supabase project remains unavailable through the connected Supabase integration. The documented PostGIS and pg_net support remediation, OTP signup configuration, Orange credentials/sender approval, service-zone geometry, fare rules, pilot rider onboarding, and device/EAS validation remain release gates.
+- No live SMS, customer OTP activation, payment activation, production database migration, native store build, or live delivery launch is claimed. Passenger transport remains outside Phase 1.
