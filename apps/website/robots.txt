@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://yobbuko.com/sitemap.xml
+Sitemap: https://yobbukosn.com/sitemap.xml
