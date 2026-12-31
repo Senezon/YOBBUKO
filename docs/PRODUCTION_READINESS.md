@@ -103,3 +103,11 @@ The following results supersede earlier deployment/function-version references a
 - Rechecked PR #14 head `6e768531a707ea48871cba21cbcf132d72797583`: operations-console checks (run 52897674067) and Orange receipt callback checks (run 52897660104) both completed successfully.
 - PR #14 remains draft and unmerged. The callback migration still depends on verification of the live `delivery_sms_notifications` schema in the YOBBUKO Supabase project; successful CI does not validate that remote schema or authorize deployment.
 - Rechecked the mobile MVP PR #1: its existing CI run 52169458958 completed successfully, but the PR remains draft. The launch-readiness dashboard still reports unconfigured live pilot data and operational dependencies; CI success is not launch approval.
+
+## Verification addendum — 2026-12-31 continuation
+
+- Main-branch commit `f05f93a56d2170da9ca2d765f3a37aaf475d75b3` ("build: add internal iOS preview profile (#16)") passed the latest mobile CI run #363 (run ID `52915876780`). This is a CI result; it is not an installable TestFlight or Android pilot release.
+- The current Orange receipt callback replacement is draft PR #14: [Add hardened Orange SMS delivery receipt callback](https://github.com/Senezon/YOBBUKO/pull/14). Its dedicated callback contract and Deno type-check workflow completed successfully. The PR remains intentionally unmerged because the live `delivery_sms_notifications` schema and access to the exact YOBBUKO Supabase project have not been verified.
+- PR #14's callback validates the provider resource reference against a sent notification and checks the reported recipient against the linked delivery before writing to its service-role-only receipt ledger. These are source-level safeguards, not evidence of a live Orange callback test.
+- The older mobile MVP PR #1 remains a separate, conflict-prone draft and has not been merged. Do not merge it over newer main-branch work; reconcile its remaining unique changes file by file first.
+- No YOBBUKO production database migration, Orange SMS activation, customer OTP signup activation, payment activation, or native app store release was performed in this continuation. The existing external release gates above remain in force.
