@@ -21,11 +21,6 @@
         }
       ]
     ],
-    "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#F7FAF7"
-    }
+    "icon": "./assets/icon.png"
   }
 }
