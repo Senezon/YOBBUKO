@@ -126,3 +126,11 @@ The following results supersede earlier deployment/function-version references a
 
 - The latest observed customer website production deployment dpl_HgFUbrh9AcaXaXrxw9qxqGcCRfyC is READY. The Vercel runtime-error query returned no reported error clusters in the last 24 hours.
 - This is a public website/runtime observation only. It does not change the existing release gates: correct YOBBUKO Supabase access and schema validation, Orange sender/credential approval, EAS configuration and signed device testing, approved service-zone geometry, and controlled pilot operations.
+
+
+## Production recheck — 2026-12-31 (latest)
+
+- Vercel production deployment `dpl_HgFUbrh9AcaXaXrxw9qxqGcCRfyC` is READY. The project domains `yobbukosn.com` and `www.yobbukosn.com` are both verified; the www host redirects to the apex with HTTP 301.
+- Vercel runtime-error review for the last 24 hours returned no reported runtime errors.
+- Main-branch mobile checks run [52922926215](https://github.com/Senezon/YOBBUKO/actions/runs/52922926215) passed on commit `223494757c4d446e9d37071b1ff6ad16e3f504d5`. The Orange receipt callback checks on draft PR #14 also passed, but the PR remains unmerged pending the correct Supabase schema and Orange activation.
+- These checks confirm hosted deployment health and source checks only. They do not establish live OTP/SMS, active delivery zones, payment processing, native device builds, or pilot readiness.
