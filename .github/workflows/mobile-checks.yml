@@ -45,3 +45,8 @@ jobs:
         run: npx expo-doctor
       - name: Validate Orange receipt callback contract
         run: node --test ../../tests/orange-delivery-receipt.test.mjs
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Orange receipt callback
+        run: deno check ../../supabase/functions/orange-sms-delivery-receipt/index.ts
