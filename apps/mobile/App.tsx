@@ -44,15 +44,16 @@ type DeliveryTracking = {
 };
 
 const colors = {
-  navy: '#123A2B',
+  navy: '#075B35',
   teal: '#00853F',
-  pale: '#F7F9F6',
-  ink: '#243D4A',
+  pale: '#F7FAF7',
+  ink: '#183C2B',
   muted: '#71828A',
   line: '#DCE6E4',
   white: '#FFFFFF',
   amber: '#FFF8D8',
   red: '#CE1126',
+  yellow: '#FCD116',
 };
 
 const money = (amount: number) => new Intl.NumberFormat('fr-FR').format(amount) + ' FCFA';
@@ -953,8 +954,9 @@ export default function App() {
 
 function Brand({ compact = false }: { compact?: boolean }) {
   return <View style={[styles.brand, compact && styles.brandCompact]}>
-    <Text style={styles.logo}>YOBBU<Text style={styles.logoAccent}>KO</Text></Text>
-    <Text style={styles.caption}>LA LIVRAISON, SIMPLEMENT.</Text>
+    <View style={styles.brandLine}><View style={styles.brandMark}><Text style={styles.brandStar}>★</Text></View><Text style={styles.logo}>yobbuko</Text></View>
+    <View style={styles.brandStripe}><View style={styles.stripeGreen}/><View style={styles.stripeYellow}/><View style={styles.stripeRed}/></View>
+    <Text style={styles.caption}>LIVRAISON RAPIDE AU SÉNÉGAL</Text>
   </View>;
 }
 function Section({ title }: { title: string }) { return <Text style={styles.sectionTitle}>{title}</Text>; }
@@ -965,11 +967,17 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.pale, gap: 12 },
   container: { padding: 22, paddingBottom: 38 },
   authContainer: { flexGrow: 1, justifyContent: 'center', padding: 22 },
-  brand: { marginTop: 18, marginBottom: 28 },
+  brand: { marginTop: 18, marginBottom: 28, alignSelf: 'flex-start' },
   brandCompact: { marginTop: 8, marginBottom: 24 },
-  logo: { color: colors.navy, fontSize: 27, fontWeight: '900', letterSpacing: 2 },
-  logoAccent: { color: '#FCD116' },
-  caption: { color: colors.muted, fontSize: 10, letterSpacing: 2, marginTop: 5, fontWeight: '700' },
+  brandLine: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  brandMark: { width: 34, height: 34, borderRadius: 11, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.yellow },
+  brandStar: { color: colors.yellow, fontSize: 17, fontWeight: '900' },
+  logo: { color: colors.navy, fontSize: 29, fontWeight: '900', letterSpacing: -1.2 },
+  brandStripe: { flexDirection: 'row', height: 4, marginTop: 5, borderRadius: 4, overflow: 'hidden' },
+  stripeGreen: { flex: 1, backgroundColor: colors.teal },
+  stripeYellow: { flex: 1, backgroundColor: colors.yellow },
+  stripeRed: { flex: 1, backgroundColor: colors.red },
+  caption: { color: colors.muted, fontSize: 9, letterSpacing: 1.4, marginTop: 6, fontWeight: '800' },
   authCard: { backgroundColor: colors.white, borderRadius: 22, padding: 22, marginTop: 12, shadowColor: '#142B3B', shadowOpacity: 0.06, shadowRadius: 16, elevation: 2 },
   eyebrow: { color: colors.teal, fontSize: 10, letterSpacing: 1.5, fontWeight: '900' },
   title: { color: colors.navy, fontSize: 28, lineHeight: 34, fontWeight: '900', marginTop: 10 },
