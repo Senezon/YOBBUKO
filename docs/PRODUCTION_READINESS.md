@@ -120,3 +120,9 @@ The following results supersede earlier deployment/function-version references a
 - The mobile MVP draft PR #1 remains open and is not mergeable against current main. Do not force-merge it; reconcile its customer/rider app, operations console, migrations and function changes against the newer main branch and validate on a disposable backend first.
 - Latest observed customer website production deployment `dpl_HgFUbrh9AcaXaXrxw9qxqGcCRfyC` is READY on main commit `3b439c6c74399b174ecf5ba5c84f3e58596c2009`. It predates the latest main mobile Maps-key commit; no new website deployment is needed solely for native mobile configuration.
 - The connected Supabase integration still exposes only Senezon, not YOBBUKO. No YOBBUKO production migration, Orange SMS activation, OTP activation, EAS device build, or live delivery test is claimed.
+
+
+## Production runtime recheck — 2026-12-31
+
+- The latest observed customer website production deployment dpl_HgFUbrh9AcaXaXrxw9qxqGcCRfyC is READY. The Vercel runtime-error query returned no reported error clusters in the last 24 hours.
+- This is a public website/runtime observation only. It does not change the existing release gates: correct YOBBUKO Supabase access and schema validation, Orange sender/credential approval, EAS configuration and signed device testing, approved service-zone geometry, and controlled pilot operations.
