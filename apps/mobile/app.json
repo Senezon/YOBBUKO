@@ -20,6 +20,12 @@
           "locationWhenInUsePermission": "YOBBUKO utilise votre position pendant l’utilisation de l’application pour proposer des courses à proximité et suivre vos livraisons."
         }
       ]
-    ]
+    ],
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F7FAF7"
+    }
   }
 }
