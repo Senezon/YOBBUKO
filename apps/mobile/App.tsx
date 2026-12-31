@@ -4,6 +4,7 @@ import {
   Alert,
   AppState,
   KeyboardAvoidingView,
+  Image,
   Platform,
   Pressable,
   SafeAreaView,
@@ -954,7 +955,7 @@ export default function App() {
 
 function Brand({ compact = false }: { compact?: boolean }) {
   return <View style={[styles.brand, compact && styles.brandCompact]}>
-    <View style={styles.brandLine}><View style={styles.brandMark}><Text style={styles.brandStar}>★</Text></View><Text style={styles.logo}>yobbuko</Text></View>
+    <View style={styles.brandLine}><Image source={require('./assets/icon.png')} style={styles.brandIcon} resizeMode="contain" /><Text style={styles.logo}>yobbuko</Text></View>
     <View style={styles.brandStripe}><View style={styles.stripeGreen}/><View style={styles.stripeYellow}/><View style={styles.stripeRed}/></View>
     <Text style={styles.caption}>LIVRAISON RAPIDE AU SÉNÉGAL</Text>
   </View>;
@@ -970,8 +971,7 @@ const styles = StyleSheet.create({
   brand: { marginTop: 18, marginBottom: 28, alignSelf: 'flex-start' },
   brandCompact: { marginTop: 8, marginBottom: 24 },
   brandLine: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  brandMark: { width: 34, height: 34, borderRadius: 11, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.yellow },
-  brandStar: { color: colors.yellow, fontSize: 17, fontWeight: '900' },
+  brandIcon: { width: 42, height: 42, borderRadius: 11 },
   logo: { color: colors.navy, fontSize: 29, fontWeight: '900', letterSpacing: -1.2 },
   brandStripe: { flexDirection: 'row', height: 4, marginTop: 5, borderRadius: 4, overflow: 'hidden' },
   stripeGreen: { flex: 1, backgroundColor: colors.teal },
