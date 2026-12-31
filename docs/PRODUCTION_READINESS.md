@@ -134,3 +134,8 @@ The following results supersede earlier deployment/function-version references a
 - Vercel runtime-error review for the last 24 hours returned no reported runtime errors.
 - Main-branch mobile checks run [52922926215](https://github.com/Senezon/YOBBUKO/actions/runs/52922926215) passed on commit `223494757c4d446e9d37071b1ff6ad16e3f504d5`. The Orange receipt callback checks on draft PR #14 also passed, but the PR remains unmerged pending the correct Supabase schema and Orange activation.
 - These checks confirm hosted deployment health and source checks only. They do not establish live OTP/SMS, active delivery zones, payment processing, native device builds, or pilot readiness.
+
+
+## Vercel Git source audit — 2026-12-31
+
+The connected Vercel team Git context currently lists two YOBBUKO operations projects linked to `ffaraday2003/YOBBUKO`; it does not list the customer website project `yobbuko-website` or a link to the current organization repository `Senezon/YOBBUKO`. This means the verified customer website deployment must not be assumed to auto-deploy from the current organization repository. The Vercel connector has no safe in-place action exposed here to replace the Git repository on an existing project. Do not create a duplicate project or move production aliases as a workaround. The existing production project/repository link must be reconciled in Vercel with the project owner before enabling automated deployments.
