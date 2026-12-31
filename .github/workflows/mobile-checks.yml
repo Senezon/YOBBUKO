@@ -10,6 +10,8 @@ on:
   pull_request:
     paths:
       - "apps/mobile/**"
+      - "supabase/functions/**"
+      - "tests/**"
       - ".github/workflows/mobile-checks.yml"
 
 jobs:
@@ -41,3 +43,5 @@ jobs:
         run: npx expo install --check
       - name: Expo project diagnostics
         run: npx expo-doctor
+      - name: Validate Orange receipt callback contract
+        run: node --test ../../tests/orange-delivery-receipt.test.mjs
