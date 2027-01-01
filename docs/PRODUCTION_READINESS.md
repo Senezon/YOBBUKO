@@ -153,3 +153,10 @@ The connected Vercel team Git context currently lists two YOBBUKO operations pro
 ## Source-control verification correction — 2026-12-31
 
 A fresh Vercel production deployment detail check now exposes Git metadata for the customer website: deployment `dpl_HgFUbrh9AcaXaXrxw9qxqGcCRfyC` is READY, target production, branch `main`, repository `Senezon/YOBBUKO`, commit `3b439c6c74399b174ecf5ba5c84f3e58596c2009`. This supersedes the earlier portfolio note that the current source repository was not visible in the deployment metadata. The production deployment is demonstrably built from the Senezon organization repository; no project relink or domain movement is needed based on the earlier incomplete context audit.
+
+
+## Production recheck — 2027-01-01
+
+- The primary operations production deployment `dpl_2w7aXx6oM8tV9s4YxmeonBBJHtSk` is READY and identifies GitHub source `Senezon/YOBBUKO`, branch `main`, commit `89fcd7e23de9148cc9dc8338aade75b31a475ff5` (brand theme and favicon update).
+- The most recent repository commit `5f85cf328b8d32d46e11a576808f366baf2cbf00` is documentation-only and corrects the earlier production Git-source audit. It does not require an application redeploy.
+- Existing launch blockers remain unchanged: production Supabase project access, supported PostGIS security remediation, customer OTP signup configuration, Orange Senegal credentials/subscription and controlled SMS tests. Do not run the unreconciled migration chain against production.
