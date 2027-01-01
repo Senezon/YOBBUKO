@@ -22,3 +22,8 @@
 - Both jobs passed: Operations dependency install/security audit/build, and Deno type-checking of all YOBBUKO Edge Functions plus tests for the new bounded JSON reader and existing service-zone polygon parser.
 - The authenticated `admin-operations` handler now uses a 128 KiB streamed JSON body limit; the bound accommodates the existing supported zone-polygon payload. Malformed JSON and non-object bodies are rejected. No production Edge Function deployment was made because the correct YOBBUKO Supabase project remains inaccessible through the connected account.
 - The later documentation-only commit `3980da1a8438fbdd2672b3cb515af8baaadd57f8` does not alter the validated code.
+
+
+## Delivery endpoint request-size hardening — 2027-01-01
+
+Applied the shared streamed JSON-object reader to the customer dispatch, delivery PIN issuance, and delivery SMS notification endpoints, each with a 4 KiB request-body cap. This complements the existing 128 KiB administrative operations cap and prevents oversized or malformed request bodies from being fully parsed. Authentication, customer/delivery ownership checks, delivery state checks, PIN generation, and notification idempotency behavior remain unchanged. CI is running for the latest YOBBUKO commits; production Edge Functions have not been deployed because the correct Supabase project is not accessible through the current integration.
