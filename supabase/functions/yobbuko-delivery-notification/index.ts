@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { readJsonObject } from "../_shared/read_json.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -63,8 +64,11 @@ Deno.serve(async (req: Request) => {
   const { data: authData, error: authError } = await userClient.auth.getUser(token);
   if (authError || !authData.user) return json({ error: "Invalid session" }, 401);
 
-  let body: { delivery_id?: unknown; event_type?: unknown };
-  try { body = await req.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
+  const parsedBody = await readJsonObject(req, 4 * 1024);
+  if (!parsedBody.ok) return json({
+    error: parsedBody.status === 413 ? "Request body is too large" : "Invalid JSON body",
+  }, parsedBody.status);
+  const body = parsedBody.value;
   if (typeof body.delivery_id !== "string" || !UUID.test(body.delivery_id) ||
       !["assigned", "picked_up", "delivered"].includes(String(body.event_type))) {
     return json({ error: "Valid delivery_id and event_type are required" }, 400);
