@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { readJsonObject } from "../_shared/read_json.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -33,8 +34,12 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: cors });
     }
 
-    const body = await req.json().catch(() => ({}));
-    const deliveryId = body?.delivery_id;
+    const parsedBody = await readJsonObject(req, 4 * 1024);
+    if (!parsedBody.ok) return new Response(JSON.stringify({
+      error: parsedBody.status === 413 ? "Request body is too large" : "Invalid JSON body",
+    }), { status: parsedBody.status, headers: cors });
+    const body = parsedBody.value;
+    const deliveryId = body.delivery_id;
     if (typeof deliveryId !== "string" || !UUID.test(deliveryId)) {
       return new Response(JSON.stringify({ error: "A valid delivery_id is required" }), { status: 400, headers: cors });
     }
