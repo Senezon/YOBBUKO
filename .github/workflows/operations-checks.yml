@@ -51,5 +51,5 @@ jobs:
           for function in admin-operations dispatch-delivery issue-delivery-pin platform-readiness yobbuko-delivery-notification yobbuko-notification-worker yobbuko-send-sms; do
             deno check "supabase/functions/${function}/index.ts"
           done
-      - name: Test service-zone polygon parser
-        run: deno test supabase/functions/_shared/polygon_test.ts
+      - name: Test shared request and polygon parsers
+        run: deno test supabase/functions/_shared/read_json_test.ts supabase/functions/_shared/polygon_test.ts
