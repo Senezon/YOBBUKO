@@ -19,7 +19,7 @@ Deno.test("rejects a declared body larger than the limit", async () => {
     new Request("https://example.test", {
       method: "POST",
       headers: { "content-length": "129" },
-      body: "{}",
+      body: "x".repeat(129),
     }),
     128,
   );
