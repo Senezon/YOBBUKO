@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { readJsonObject } from "../_shared/read_json.ts";
 
 const headers = {
   "Access-Control-Allow-Origin": "*",
@@ -124,8 +125,12 @@ Deno.serve(async (req: Request) => {
     const { data: authData, error: authError } = await userClient.auth.getUser(token);
     if (authError || !authData.user) return json({ error: "Unauthorized" }, 401);
 
-    const body = await req.json().catch(() => ({}));
-    const deliveryId = body?.delivery_id;
+    const parsedBody = await readJsonObject(req, 4 * 1024);
+    if (!parsedBody.ok) return json({
+      error: parsedBody.status === 413 ? "Request body is too large" : "Invalid JSON body",
+    }, parsedBody.status);
+    const body = parsedBody.value;
+    const deliveryId = body.delivery_id;
     if (typeof deliveryId !== "string" || !UUID.test(deliveryId)) {
       return json({ error: "A valid delivery_id is required" }, 400);
     }
