@@ -167,3 +167,10 @@ A fresh Vercel production deployment detail check now exposes Git metadata for t
 - Operations-console commit `4a03d471a6188571ecd642bfd401216062dc2f75` queues one follow-up data refresh when Realtime or the periodic fallback requests a refresh during an in-flight load, preventing that update from being silently dropped.
 - GitHub Actions run [53095722273](https://github.com/Senezon/YOBBUKO/actions/runs/53095722273) completed successfully: operations dependency audit and production build passed; all Edge Functions type-checked; service-zone polygon parser tests passed.
 - The latest Vercel production deployment observed during this check is still `dpl_2w7aXx6oM8tV9s4YxmeonBBJHtSk`, built from older commit `89fcd7e23de9148cc9dc8338aade75b31a475ff5`. The new fix is therefore CI-verified but **not yet verified as deployed**. Confirm Vercel Git deployment continuity before treating it as live.
+
+
+## Vercel Git integration recheck — 2027-01-01
+
+- The current Vercel team Git context reports the production project `yobbuko-operations` (`prj_dMXhgXe4gYnzLBGN2d1ZdExEElP8`) linked to `ffaraday2003/YOBBUKO`, not the current source-of-truth repository `Senezon/YOBBUKO`.
+- The latest production deployment remains READY from commit `89fcd7e23de9148cc9dc8338aade75b31a475ff5`; the newer refresh-queue fix is CI-verified but not present in that deployment.
+- Do not create a duplicate project or change production aliases as a shortcut. Reconcile the existing project’s GitHub App/repository connection with the Vercel project owner, then verify a deployment from `Senezon/YOBBUKO` before considering the fix live.
