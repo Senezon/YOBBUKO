@@ -15,3 +15,9 @@
 - The deployed commit includes the operations refresh-queue fix `4a03d471a6188571ecd642bfd401216062dc2f75`; this supersedes the previous statement that the fix was not yet deployed.
 - Production runtime error-cluster and error/fatal log checks over the following hour returned no records. This is not a substitute for authenticated operator workflow testing.
 - The deployment was created through the existing project using the verified Git source; the Vercel team-context Git-link metadata inconsistency remains a separate automatic-push continuity item and was not changed.
+
+## Production runtime recheck — 2027-01-01 (latest)
+
+- The existing Operations production deployment `dpl_Hst2cyvZB28XXnJxDcQyuTJ9zsQ2` remains READY. Its deployment metadata identifies `Senezon/YOBBUKO`, branch `main`, commit `53a9127a8367aff37941e96df6926f4efdc1157b`.
+- Vercel runtime-error aggregation for the last 24 hours returned no reported errors. This is not proof of authenticated operator workflows, SMS delivery, rider dispatch, or backend payment reconciliation.
+- No Supabase migrations or production data changes were made during this recheck. The correct YOBBUKO Supabase project remains inaccessible through the connected Supabase account, so OTP, zone/fare, and payment backend release gates remain open.
