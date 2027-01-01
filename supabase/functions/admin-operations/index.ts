@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { parsePolygon } from "../_shared/polygon.ts";
+import { readJsonObject } from "../_shared/read_json.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -33,12 +34,14 @@ Deno.serve(async (req: Request) => {
   const { data: profile, error: profileError } = await db.from("profiles").select("role").eq("id", adminId).maybeSingle();
   if (profileError || profile?.role !== "admin") return respond({ error: "Administrator access required" }, 403);
 
-  let body: Record<string, unknown>;
-  try {
-    const parsed = await req.json();
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return respond({ error: "Invalid JSON body" }, 400);
-    body = parsed as Record<string, unknown>;
-  } catch { return respond({ error: "Invalid JSON body" }, 400); }
+  const parsedBody = await readJsonObject(req, 128 * 1024);
+  if (!parsedBody.ok) {
+    return respond(
+      { error: parsedBody.status === 413 ? "Request body is too large" : "Invalid JSON body" },
+      parsedBody.status,
+    );
+  }
+  const body = parsedBody.value;
 
   const audit = async (action: string, type: string, id: string, details: Record<string, unknown> = {}) => {
     const { error } = await db.from("admin_audit_log").insert({
