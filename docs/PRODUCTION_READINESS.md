@@ -160,3 +160,10 @@ A fresh Vercel production deployment detail check now exposes Git metadata for t
 - The primary operations production deployment `dpl_2w7aXx6oM8tV9s4YxmeonBBJHtSk` is READY and identifies GitHub source `Senezon/YOBBUKO`, branch `main`, commit `89fcd7e23de9148cc9dc8338aade75b31a475ff5` (brand theme and favicon update).
 - The most recent repository commit `5f85cf328b8d32d46e11a576808f366baf2cbf00` is documentation-only and corrects the earlier production Git-source audit. It does not require an application redeploy.
 - Existing launch blockers remain unchanged: production Supabase project access, supported PostGIS security remediation, customer OTP signup configuration, Orange Senegal credentials/subscription and controlled SMS tests. Do not run the unreconciled migration chain against production.
+
+
+## Operations refresh fix verification — 2027-01-01
+
+- Operations-console commit `4a03d471a6188571ecd642bfd401216062dc2f75` queues one follow-up data refresh when Realtime or the periodic fallback requests a refresh during an in-flight load, preventing that update from being silently dropped.
+- GitHub Actions run [53095722273](https://github.com/Senezon/YOBBUKO/actions/runs/53095722273) completed successfully: operations dependency audit and production build passed; all Edge Functions type-checked; service-zone polygon parser tests passed.
+- The latest Vercel production deployment observed during this check is still `dpl_2w7aXx6oM8tV9s4YxmeonBBJHtSk`, built from older commit `89fcd7e23de9148cc9dc8338aade75b31a475ff5`. The new fix is therefore CI-verified but **not yet verified as deployed**. Confirm Vercel Git deployment continuity before treating it as live.
